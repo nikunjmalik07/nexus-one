@@ -1,0 +1,620 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no" />
+  <meta name="theme-color" content="#09090b" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <link rel="manifest" href="manifest.json" />
+  <title>NEXUS ONE // Companion</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: { sans: ['Inter', 'sans-serif'], mono: ['JetBrains Mono', 'monospace'] },
+          colors: { bg: '#09090b', surface: '#111113', border: '#27272a', subtle: '#18181b' }
+        }
+      }
+    };
+  </script>
+  <style>
+    body { background:#09090b; color:#fafafa; -webkit-tap-highlight-color:transparent; }
+    .card { background:#111113; border:1px solid #27272a; border-radius:12px; }
+    .btn-primary { background:#fafafa; color:#09090b; font-weight:600; border-radius:8px; transition:opacity .15s; }
+    .btn-primary:hover { opacity:.9; }
+    .btn-secondary { background:#18181b; color:#e4e4e7; border:1px solid #27272a; font-weight:500; border-radius:8px; }
+    .btn-secondary:hover { background:#27272a; }
+    .pill-active { background:#fafafa; color:#09090b; border-color:#fafafa; font-weight:600; }
+    .input-clean { background:#09090b; border:1px solid #27272a; color:#fafafa; border-radius:8px; outline:none; }
+    .input-clean:focus { border-color:#71717a; }
+    .tab-pane { display:none; } .tab-pane.active { display:block; }
+  </style>
+</head>
+<body class="font-sans antialiased min-h-screen pb-24">
+
+  <!-- Top Header -->
+  <header class="sticky top-0 z-30 bg-bg/90 backdrop-blur border-b border-border">
+    <div class="max-w-xl mx-auto px-4 h-14 flex items-center justify-between">
+      <div class="flex items-center gap-2.5">
+        <div class="w-6 h-6 rounded-md border border-zinc-600 flex items-center justify-center font-mono text-xs font-semibold">N</div>
+        <div>
+          <div class="text-sm font-semibold tracking-tight leading-none">NEXUS ONE</div>
+          <div class="text-[11px] text-zinc-500 font-mono mt-0.5">Knight_OS v7.0</div>
+        </div>
+      </div>
+      <div class="flex items-center gap-2">
+        <button onclick="openSettings()" id="fbBadge" class="inline-flex items-center gap-1.5 text-[11px] font-mono px-2.5 py-1 rounded-full bg-subtle border border-border text-zinc-400">
+          <span id="fbDot" class="w-1.5 h-1.5 rounded-full bg-zinc-500"></span>
+          <span id="fbText">SET KEY</span>
+        </button>
+        <button onclick="openSettings()" class="p-2 rounded-lg bg-subtle border border-border text-zinc-400 hover:text-white" title="Settings">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><path d="M12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6Z"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.604.852.997 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1Z"/></svg>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Live SOS Banner -->
+  <div id="sosBanner" class="hidden bg-red-950/90 border-b border-red-800 px-4 py-3">
+    <div class="max-w-xl mx-auto flex items-center justify-between gap-3">
+      <div>
+        <div class="text-xs font-mono font-semibold text-red-300">EMERGENCY SOS TRIGGERED ON WEARABLE</div>
+        <div id="sosBannerMeta" class="text-xs text-red-200/80 mt-0.5">Time: --</div>
+      </div>
+      <button onclick="clearSos()" class="px-3 py-1.5 text-xs font-semibold rounded-md bg-red-600 text-white">Acknowledge</button>
+    </div>
+  </div>
+
+  <!-- Toast -->
+  <div id="toast" class="fixed top-16 left-1/2 -translate-x-1/2 z-50 hidden px-3.5 py-2 rounded-lg bg-zinc-900 border border-zinc-700 text-xs font-mono text-zinc-100 shadow-lg"></div>
+
+  <main class="max-w-xl mx-auto px-4 pt-5 space-y-4">
+
+    <!-- ==================== TAB 1 : AI STUDY ENGINE ==================== -->
+    <section id="tab-study" class="tab-pane active space-y-4">
+      <div class="card p-4 space-y-3.5">
+        <div class="flex items-center justify-between">
+          <h2 class="text-sm font-semibold">AI Study Card Generator</h2>
+          <span class="text-[11px] font-mono text-zinc-500">Gemini 2.5 Flash</span>
+        </div>
+
+        <div class="grid grid-cols-3 gap-1.5">
+          <button onclick="setStudyMode('FORMULAS', this)" class="study-mode-btn pill-active text-xs py-2 rounded-lg border border-border">Formulas</button>
+          <button onclick="setStudyMode('FLASHCARDS', this)" class="study-mode-btn btn-secondary text-xs py-2">Flashcards</button>
+          <button onclick="setStudyMode('SUMMARY', this)" class="study-mode-btn btn-secondary text-xs py-2">Summaries</button>
+        </div>
+
+        <textarea id="studyPrompt" rows="3" class="input-clean w-full p-3 text-sm" placeholder="Type a topic (e.g. 'JEE Rotational Motion formulas') or paste class notes..."></textarea>
+
+        <div class="flex items-center gap-2">
+          <label class="btn-secondary flex-1 py-2 px-3 text-xs flex items-center justify-center gap-2 cursor-pointer">
+            <svg class="w-4 h-4 text-zinc-400" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></svg>
+            <span id="photoLabel">Snap / Upload Notes Photo</span>
+            <input id="studyPhoto" type="file" accept="image/*" capture="environment" class="hidden" onchange="handlePhotoSelect(this)" />
+          </label>
+          <button id="clearPhotoBtn" onclick="clearPhoto()" class="hidden btn-secondary px-3 py-2 text-xs text-zinc-400">Clear</button>
+        </div>
+
+        <div class="grid grid-cols-2 gap-2">
+          <button id="genStudyBtn" onclick="generateStudyDeck()" class="btn-primary py-2.5 text-xs">Generate Deck</button>
+          <button id="pushStudyBtn" onclick="pushStudyToWearable()" class="btn-secondary py-2.5 text-xs">Sync to Wearable</button>
+        </div>
+      </div>
+
+      <div class="card p-4 space-y-2.5">
+        <div class="flex items-center justify-between">
+          <div class="text-xs font-mono text-zinc-400" id="deckHeader">ACTIVE WEARABLE DECK (0 CARDS)</div>
+          <span class="text-[11px] font-mono text-zinc-500">240x240 Formatted</span>
+        </div>
+        <div id="cardsList" class="space-y-2">
+          <div class="text-xs text-zinc-500 py-6 text-center">No cards yet. Generate from a topic or textbook photo above.</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== TAB 2 : PRODUCTIVITY & FOCUS ==================== -->
+    <section id="tab-focus" class="tab-pane space-y-4">
+      <div class="card p-4 space-y-4">
+        <div class="flex items-center justify-between">
+          <h2 class="text-sm font-semibold">Focus Techniques</h2>
+          <span id="focusModeTag" class="text-[11px] font-mono text-amber-400/90">52/17 DEEP WORK</span>
+        </div>
+
+        <div class="grid grid-cols-2 gap-1.5">
+          <button onclick="selectFocus(25,5,'Pomodoro 25/5',this)" class="focus-btn btn-secondary text-xs py-2 px-2.5 text-left">
+            <div class="font-medium">Pomodoro</div><div class="text-[11px] text-zinc-500 font-mono">25m work / 5m break</div>
+          </button>
+          <button onclick="selectFocus(52,17,'52/17 Deep Work',this)" class="focus-btn pill-active text-xs py-2 px-2.5 text-left rounded-lg border">
+            <div class="font-medium">52/17 Method</div><div class="text-[11px] opacity-70 font-mono">52m deep / 17m rest</div>
+          </button>
+          <button onclick="selectFocus(90,20,'Ultradian 90/20',this)" class="focus-btn btn-secondary text-xs py-2 px-2.5 text-left">
+            <div class="font-medium">Ultradian 90</div><div class="text-[11px] text-zinc-500 font-mono">90m mock / 20m rest</div>
+          </button>
+          <button onclick="selectFocus(15,3,'Recall Sprint 15/3',this)" class="focus-btn btn-secondary text-xs py-2 px-2.5 text-left">
+            <div class="font-medium">Active Recall</div><div class="text-[11px] text-zinc-500 font-mono">15m drill / 3m rest</div>
+          </button>
+        </div>
+
+        <div class="py-4 text-center border-y border-border">
+          <div id="focusClock" class="font-mono text-5xl font-semibold tracking-tight">52:00</div>
+          <div id="focusStatus" class="text-xs font-mono text-zinc-500 mt-1.5">READY TO SYNC WITH WEARABLE</div>
+        </div>
+
+        <div class="grid grid-cols-2 gap-2">
+          <button id="focusToggleBtn" onclick="toggleFocusTimer()" class="btn-primary py-2.5 text-xs">Start & Sync Wearable</button>
+          <button onclick="resetFocusTimer()" class="btn-secondary py-2.5 text-xs">Reset</button>
+        </div>
+      </div>
+
+      <div class="grid grid-cols-3 gap-2">
+        <div class="card p-3">
+          <div class="text-[11px] text-zinc-500">Focused Today</div>
+          <div id="statMins" class="font-mono text-xl font-semibold mt-1">0m</div>
+        </div>
+        <div class="card p-3">
+          <div class="text-[11px] text-zinc-500">Sessions</div>
+          <div id="statSess" class="font-mono text-xl font-semibold mt-1">0</div>
+        </div>
+        <div class="card p-3">
+          <div class="text-[11px] text-zinc-500">Phone-Free</div>
+          <div id="statStreak" class="font-mono text-xl font-semibold mt-1 text-emerald-400">100%</div>
+        </div>
+      </div>
+
+      <div class="card p-4 space-y-3">
+        <h3 class="text-sm font-semibold">AI Sprint Planner</h3>
+        <div class="flex gap-2">
+          <input id="planInput" class="input-clean flex-1 px-3 py-2 text-xs" placeholder="e.g. '3 hrs for Electrostatics + Aldehydes'" />
+          <button onclick="generateFocusPlan()" class="btn-primary px-3.5 py-2 text-xs">Plan</button>
+        </div>
+        <div id="planList" class="space-y-1.5 text-xs text-zinc-400"></div>
+      </div>
+    </section>
+
+    <!-- ==================== TAB 3 : AI ECO-IR AUTOMATION ==================== -->
+    <section id="tab-eco" class="tab-pane space-y-4">
+      <div class="card p-4 space-y-3.5">
+        <div class="flex items-center justify-between">
+          <h2 class="text-sm font-semibold">Eco-IR Climate Scheduler</h2>
+          <span class="text-[11px] font-mono text-emerald-400/90">KY-005 VERIFIED</span>
+        </div>
+
+        <div class="grid grid-cols-4 gap-1.5">
+          <button onclick="setBrand('VOLTAS',this)" class="brand-btn pill-active text-xs py-1.5 rounded-lg border">Voltas</button>
+          <button onclick="setBrand('SAMSUNG',this)" class="brand-btn btn-secondary text-xs py-1.5">Samsung</button>
+          <button onclick="setBrand('LG',this)" class="brand-btn btn-secondary text-xs py-1.5">LG</button>
+          <button onclick="setBrand('DAIKIN',this)" class="brand-btn btn-secondary text-xs py-1.5">Daikin</button>
+        </div>
+
+        <textarea id="ecoPrompt" rows="2" class="input-clean w-full p-3 text-sm" placeholder="e.g. 'Cool at 24C now, switch to 26C Eco at 01:00, and turn OFF at 02:30'"></textarea>
+
+        <button id="genEcoBtn" onclick="generateEcoSchedule()" class="btn-primary w-full py-2.5 text-xs">Parse with AI & Deploy to Wearable</button>
+
+        <div class="pt-2 border-t border-border">
+          <div class="text-[11px] font-mono text-zinc-500 mb-2">INSTANT REMOTE OVERRIDE (VIA CLOUD)</div>
+          <div class="grid grid-cols-3 gap-1.5">
+            <button onclick="sendInstantIr('ON_24')" class="btn-secondary py-2 text-xs">Cool 24°C</button>
+            <button onclick="sendInstantIr('ECO_26')" class="btn-secondary py-2 text-xs text-emerald-400">Eco 26°C</button>
+            <button onclick="sendInstantIr('OFF')" class="btn-secondary py-2 text-xs text-red-400">Power OFF</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="card p-4 space-y-3">
+        <div class="flex items-center justify-between">
+          <div class="text-xs font-mono text-zinc-400">ACTIVE AUTOMATION TIMELINE</div>
+          <div id="ecoImpact" class="text-xs font-mono text-emerald-400">Est. Save: --</div>
+        </div>
+        <div id="ecoTimeline" class="space-y-2 text-xs text-zinc-400">
+          <div class="text-zinc-500 text-center py-4">No schedule deployed yet.</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== TAB 4 : SAFETY & TELEMETRY ==================== -->
+    <section id="tab-safety" class="tab-pane space-y-4">
+      <div class="card p-4 space-y-3">
+        <div class="flex items-center justify-between">
+          <h2 class="text-sm font-semibold">Campus Safety & Cyber-Shield</h2>
+          <span id="devOnlineTag" class="text-[11px] font-mono text-zinc-500">STANDBY</span>
+        </div>
+        <div class="grid grid-cols-2 gap-2">
+          <div class="p-3 rounded-lg bg-bg border border-border">
+            <div class="text-[11px] text-zinc-500">SOS Status</div>
+            <div id="sosStateVal" class="font-mono text-sm font-semibold mt-1 text-emerald-400">ALL CLEAR</div>
+          </div>
+          <div class="p-3 rounded-lg bg-bg border border-border">
+            <div class="text-[11px] text-zinc-500">Wi-Fi Deauth Guard</div>
+            <div id="deauthVal" class="font-mono text-sm font-semibold mt-1">0 Alerts</div>
+          </div>
+        </div>
+        <div class="p-3 rounded-lg bg-bg border border-border flex items-center justify-between">
+          <div>
+            <div class="text-xs font-medium">BLE Anti-Theft Tether</div>
+            <div class="text-[11px] text-zinc-500">Alerts wearable if paired phone/bag moves away</div>
+          </div>
+          <button id="tetherBtn" onclick="toggleTether()" class="btn-secondary px-3 py-1.5 text-xs font-mono">OFF</button>
+        </div>
+      </div>
+
+      <div class="card p-4 space-y-2.5">
+        <div class="text-xs font-mono text-zinc-400">WEARABLE ARCHITECTURE</div>
+        <div class="text-xs text-zinc-400 leading-relaxed space-y-1">
+          <div><span class="text-zinc-200 font-medium">MCU:</span> Seeed XIAO ESP32-S3 (Dual-Core FreeRTOS, 160/240MHz)</div>
+          <div><span class="text-zinc-200 font-medium">Displays:</span> 1.3" 240x240 ST7789 IPS + 0.96" Dual-Color OLED</div>
+          <div><span class="text-zinc-200 font-medium">Security:</span> Zero-secret public repo + Private Device Key RTDB</div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- Bottom Navigation -->
+  <nav class="fixed bottom-0 inset-x-0 z-30 bg-bg/95 backdrop-blur border-t border-border">
+    <div class="max-w-xl mx-auto grid grid-cols-4 h-16">
+      <button onclick="switchTab('study', this)" class="nav-btn flex flex-col items-center justify-center gap-1 text-white">
+        <span class="text-xs font-medium">Study AI</span>
+      </button>
+      <button onclick="switchTab('focus', this)" class="nav-btn flex flex-col items-center justify-center gap-1 text-zinc-500">
+        <span class="text-xs font-medium">Focus</span>
+      </button>
+      <button onclick="switchTab('eco', this)" class="nav-btn flex flex-col items-center justify-center gap-1 text-zinc-500">
+        <span class="text-xs font-medium">Eco-IR</span>
+      </button>
+      <button onclick="switchTab('safety', this)" class="nav-btn flex flex-col items-center justify-center gap-1 text-zinc-500">
+        <span class="text-xs font-medium">Safety</span>
+      </button>
+    </div>
+  </nav>
+
+  <!-- Private Settings Modal (Stored ONLY in browser localStorage!) -->
+  <div id="settingsModal" class="fixed inset-0 z-50 hidden bg-black/75 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="card w-full max-w-md p-5 space-y-4">
+      <div class="flex items-center justify-between">
+        <h3 class="text-sm font-semibold">Private Companion Settings</h3>
+        <button onclick="closeSettings()" class="text-zinc-500 hover:text-white text-sm">✕</button>
+      </div>
+      <div class="space-y-3">
+        <div>
+          <label class="block text-xs text-zinc-400 mb-1">Gemini API Key (saved privately on this device)</label>
+          <input id="cfgGemini" type="password" class="input-clean w-full px-3 py-2 text-xs font-mono" placeholder="AIzaSy..." />
+        </div>
+        <div>
+          <label class="block text-xs text-zinc-400 mb-1">Private Device Key (matches Firebase Rules & ESP32)</label>
+          <input id="cfgKey" type="password" class="input-clean w-full px-3 py-2 text-xs font-mono" placeholder="e.g. nx_7k9p2m4q" />
+        </div>
+        <div>
+          <label class="block text-xs text-zinc-400 mb-1">Firebase Realtime Database URL</label>
+          <input id="cfgFb" type="text" class="input-clean w-full px-3 py-2 text-xs font-mono" />
+        </div>
+      </div>
+      <div class="flex gap-2 pt-1">
+        <button onclick="saveAppSettings()" class="btn-primary flex-1 py-2.5 text-xs">Save Settings</button>
+        <button onclick="testFirebase()" class="btn-secondary px-4 py-2.5 text-xs">Test Sync</button>
+      </div>
+    </div>
+  </div>
+
+<script>
+const DEFAULT_FB = "https://nexus-one-ai-f957e-default-rtdb.asia-southeast1.firebasedatabase.app";
+let cfg = {
+  geminiKey: localStorage.getItem("nx_gemini") || "",
+  fbUrl: (localStorage.getItem("nx_fb") || DEFAULT_FB).replace(/\/+$/, ""),
+  deviceKey: localStorage.getItem("nx_devkey") || ""
+};
+
+let studyMode = "FORMULAS", studyDeck = { mode:"FORMULAS", topic:"", cards:[] }, photoB64 = null;
+let ecoBrand = "VOLTAS", ecoData = { brand:"VOLTAS", active:false, kwh_saved:0, inr_saved:0, steps:[] };
+let focusWork = 52, focusBreak = 17, focusLabel = "52/17 Deep Work", focusRem = 52*60, focusTimer = null, focusStats = { today_min:0, sessions:0 };
+let tetherOn = false;
+
+function esc(str) {
+  return String(str ?? "").replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;");
+}
+
+function toast(msg) {
+  const el = document.getElementById("toast");
+  el.textContent = msg; el.classList.remove("hidden");
+  clearTimeout(window._t); window._t = setTimeout(() => el.classList.add("hidden"), 2600);
+}
+
+function switchTab(id, btn) {
+  document.querySelectorAll(".tab-pane").forEach(p => p.classList.remove("active"));
+  document.getElementById("tab-" + id).classList.add("active");
+  document.querySelectorAll(".nav-btn").forEach(b => { b.classList.remove("text-white"); b.classList.add("text-zinc-500"); });
+  btn.classList.remove("text-zinc-500"); btn.classList.add("text-white");
+}
+
+function openSettings() {
+  document.getElementById("cfgGemini").value = cfg.geminiKey;
+  document.getElementById("cfgKey").value = cfg.deviceKey;
+  document.getElementById("cfgFb").value = cfg.fbUrl;
+  document.getElementById("settingsModal").classList.remove("hidden");
+}
+function closeSettings() { document.getElementById("settingsModal").classList.add("hidden"); }
+function saveAppSettings() {
+  cfg.geminiKey = document.getElementById("cfgGemini").value.trim();
+  cfg.deviceKey = document.getElementById("cfgKey").value.trim();
+  cfg.fbUrl = document.getElementById("cfgFb").value.trim().replace(/\/+$/, "") || DEFAULT_FB;
+  localStorage.setItem("nx_gemini", cfg.geminiKey);
+  localStorage.setItem("nx_devkey", cfg.deviceKey);
+  localStorage.setItem("nx_fb", cfg.fbUrl);
+  closeSettings(); toast("Private settings saved locally"); testFirebase();
+}
+
+// ==================== SECURE FIREBASE REST HELPERS ====================
+function fbPath(sub) {
+  if (!cfg.deviceKey) { openSettings(); throw new Error("Set Private Device Key in Settings"); }
+  return `${cfg.fbUrl}/devices/${encodeURIComponent(cfg.deviceKey)}/${sub}.json`;
+}
+async function fbPut(path, data) {
+  const r = await fetch(fbPath(path), {
+    method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify(data)
+  });
+  if (!r.ok) throw new Error("Firebase PUT failed (check Device Key)");
+  setFbBadge(true); return r.json();
+}
+async function fbPatch(path, data) {
+  const r = await fetch(fbPath(path), {
+    method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify(data)
+  });
+  if (!r.ok) throw new Error("Firebase PATCH failed");
+  setFbBadge(true); return r.json();
+}
+async function fbGet(path) {
+  const r = await fetch(fbPath(path));
+  if (!r.ok) throw new Error("Firebase GET failed");
+  setFbBadge(true); return r.json();
+}
+function setFbBadge(ok) {
+  document.getElementById("fbDot").className = "w-1.5 h-1.5 rounded-full " + (ok ? "bg-emerald-500" : "bg-red-500");
+  document.getElementById("fbText").textContent = ok ? "CLOUD OK" : "LOCKED";
+}
+async function testFirebase() {
+  if (!cfg.deviceKey) { toast("Enter Private Device Key first"); return; }
+  try { await fbGet("safety"); toast("Secure Firebase connected!"); pollCloudState(); }
+  catch { setFbBadge(false); toast("Access denied — check Device Key & Rules"); }
+}
+
+// ==================== GEMINI 2.5 FLASH API ====================
+async function callGeminiJSON(promptText, base64Img = null) {
+  if (!cfg.geminiKey) { openSettings(); throw new Error("Enter Gemini API key in Settings first"); }
+  const parts = [{ text: promptText }];
+  if (base64Img) parts.push({ inline_data: { mime_type: "image/jpeg", data: base64Img } });
+  const r = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${encodeURIComponent(cfg.geminiKey)}`, {
+    method: "POST", headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ contents: [{ parts }], generationConfig: { responseMimeType: "application/json", temperature: 0.4 } })
+  });
+  const j = await r.json();
+  if (!r.ok) throw new Error(j.error?.message || "Gemini API error");
+  return JSON.parse(j.candidates[0].content.parts[0].text);
+}
+
+// ==================== 1. AI STUDY ENGINE + VISION ====================
+function setStudyMode(m, btn) {
+  studyMode = m;
+  document.querySelectorAll(".study-mode-btn").forEach(b => { b.className = "study-mode-btn btn-secondary text-xs py-2"; });
+  btn.className = "study-mode-btn pill-active text-xs py-2 rounded-lg border";
+}
+
+function handlePhotoSelect(input) {
+  const f = input.files[0]; if (!f) return;
+  const reader = new FileReader();
+  reader.onload = e => {
+    const img = new Image();
+    img.onload = () => {
+      const maxD = 1024, sc = Math.min(1, maxD / Math.max(img.width, img.height));
+      const cv = document.createElement("canvas"); cv.width = img.width * sc; cv.height = img.height * sc;
+      cv.getContext("2d").drawImage(img, 0, 0, cv.width, cv.height);
+      photoB64 = cv.toDataURL("image/jpeg", 0.78).split(",")[1];
+      document.getElementById("photoLabel").textContent = "Photo ready (" + Math.round(photoB64.length/1365) + " KB)";
+      document.getElementById("clearPhotoBtn").classList.remove("hidden");
+    };
+    img.src = e.target.result;
+  };
+  reader.readAsDataURL(f);
+}
+function clearPhoto() {
+  photoB64 = null; document.getElementById("studyPhoto").value = "";
+  document.getElementById("photoLabel").textContent = "Snap / Upload Notes Photo";
+  document.getElementById("clearPhotoBtn").classList.add("hidden");
+}
+
+async function generateStudyDeck() {
+  const txt = document.getElementById("studyPrompt").value.trim();
+  if (!txt && !photoB64) return toast("Enter a topic or upload a notes photo");
+  const btn = document.getElementById("genStudyBtn");
+  btn.textContent = "Generating..."; btn.disabled = true;
+  try {
+    const styleRule = studyMode === "FORMULAS"
+      ? "Generate 6 to 8 essential formulas/identities. 'f' = Formula name (max 24 chars), 'b' = Exact equation & key condition (max 74 chars)."
+      : studyMode === "FLASHCARDS"
+      ? "Generate 6 to 8 high-yield Q&A flashcards. 'f' = Short crisp question (max 42 chars), 'b' = Concise answer (max 74 chars)."
+      : "Generate 6 to 8 high-yield revision summary points. 'f' = Sub-heading (max 24 chars), 'b' = Core takeaway (max 76 chars).";
+    const prompt = `You are a JEE/STEM study assistant formatting cards for a tiny 240x240 embedded OLED/IPS display.
+STRICT: Use ONLY plain ASCII characters (write ^2, sqrt(), pi, theta, ->, != instead of Unicode math symbols).
+${styleRule}
+Return strict JSON: { "topic": "Short Topic (max 20 chars)", "cards": [ { "f": "...", "b": "..." } ] }.
+User input: ${txt || "Extract from the attached textbook/notes photo."}`;
+    const res = await callGeminiJSON(prompt, photoB64);
+    studyDeck = { mode: studyMode, topic: (res.topic || "Study Deck").slice(0,22), updated: Math.floor(Date.now()/1000), count: res.cards.length, cards: res.cards.slice(0,8) };
+    renderStudyCards();
+    toast("Generated " + studyDeck.cards.length + " cards — tap Sync!");
+  } catch (e) { toast(e.message); }
+  btn.textContent = "Generate Deck"; btn.disabled = false;
+}
+
+function renderStudyCards() {
+  document.getElementById("deckHeader").textContent = `${studyDeck.mode} // ${studyDeck.topic.toUpperCase()} (${studyDeck.cards.length})`;
+  const el = document.getElementById("cardsList");
+  if (!studyDeck.cards.length) { el.innerHTML = '<div class="text-xs text-zinc-500 py-6 text-center">No cards loaded.</div>'; return; }
+  el.innerHTML = studyDeck.cards.map((c, i) => `
+    <div class="p-3 rounded-lg bg-bg border border-border">
+      <div class="flex items-center justify-between">
+        <span class="text-xs font-semibold text-zinc-100">${i+1}. ${esc(c.f)}</span>
+        <button onclick="studyDeck.cards.splice(${i},1);studyDeck.count=studyDeck.cards.length;renderStudyCards()" class="text-[11px] text-zinc-500 hover:text-red-400">✕</button>
+      </div>
+      <div class="text-xs font-mono text-zinc-400 mt-1">${esc(c.b)}</div>
+    </div>`).join("");
+}
+
+async function pushStudyToWearable() {
+  if (!studyDeck.cards.length) return toast("Generate a deck first");
+  try {
+    studyDeck.updated = Math.floor(Date.now()/1000);
+    await fbPut("study", studyDeck);
+    toast("Synced to NEXUS ONE Cloud!");
+  } catch (e) { toast(e.message); }
+}
+
+// ==================== 2. FOCUS & PRODUCTIVITY ====================
+function selectFocus(w, b, lbl, btn) {
+  clearInterval(focusTimer); focusTimer = null;
+  focusWork = w; focusBreak = b; focusLabel = lbl; focusRem = w * 60;
+  document.querySelectorAll(".focus-btn").forEach(x => x.className = "focus-btn btn-secondary text-xs py-2 px-2.5 text-left");
+  btn.className = "focus-btn pill-active text-xs py-2 px-2.5 text-left rounded-lg border";
+  document.getElementById("focusModeTag").textContent = lbl.toUpperCase();
+  updateFocusUI();
+}
+function updateFocusUI() {
+  const m = String(Math.floor(focusRem/60)).padStart(2,"0"), s = String(focusRem%60).padStart(2,"0");
+  document.getElementById("focusClock").textContent = `${m}:${s}`;
+  document.getElementById("focusToggleBtn").textContent = focusTimer ? "Pause Session" : "Start & Sync Wearable";
+}
+async function toggleFocusTimer() {
+  if (focusTimer) {
+    clearInterval(focusTimer); focusTimer = null;
+    document.getElementById("focusStatus").textContent = "PAUSED";
+    fbPatch("focus", { state: "PAUSE", cmd_id: Date.now() }).catch(()=>{});
+  } else {
+    document.getElementById("focusStatus").textContent = "SYNCED & RUNNING ON WEARABLE";
+    fbPatch("focus", { technique: focusLabel, work_min: focusWork, break_min: focusBreak, state: "RUN", cmd_id: Date.now() }).catch(()=>{});
+    focusTimer = setInterval(async () => {
+      if (focusRem > 0) { focusRem--; updateFocusUI(); }
+      else {
+        clearInterval(focusTimer); focusTimer = null;
+        focusStats.today_min += focusWork; focusStats.sessions++;
+        renderStats();
+        await fbPatch("focus", { state: "IDLE", today_min: focusStats.today_min, sessions: focusStats.sessions }).catch(()=>{});
+        toast("Session complete! Logged to analytics.");
+        focusRem = focusBreak * 60; updateFocusUI();
+      }
+    }, 1000);
+  }
+  updateFocusUI();
+}
+function resetFocusTimer() {
+  clearInterval(focusTimer); focusTimer = null; focusRem = focusWork * 60;
+  document.getElementById("focusStatus").textContent = "RESET";
+  fbPatch("focus", { state: "IDLE", work_min: focusWork, cmd_id: Date.now() }).catch(()=>{});
+  updateFocusUI();
+}
+function renderStats() {
+  document.getElementById("statMins").textContent = focusStats.today_min + "m";
+  document.getElementById("statSess").textContent = focusStats.sessions;
+}
+async function generateFocusPlan() {
+  const inp = document.getElementById("planInput").value.trim();
+  if (!inp) return toast("Describe your study goal");
+  document.getElementById("planList").innerHTML = '<div class="font-mono text-zinc-500">Planning optimal focus blocks...</div>';
+  try {
+    const res = await callGeminiJSON(`Break this study goal into 3-4 realistic focused sprint blocks using Pomodoro/52-17/Active Recall. Return JSON: { "blocks": [ { "mins": 50, "task": "Short task", "method": "52/17" } ] }. Goal: ${inp}`);
+    document.getElementById("planList").innerHTML = (res.blocks || []).map(b => `
+      <div class="p-2.5 rounded-lg bg-bg border border-border flex items-center justify-between">
+        <div><span class="text-zinc-200 font-medium">${esc(b.task)}</span> <span class="text-zinc-500">(${esc(b.method)})</span></div>
+        <span class="font-mono text-amber-400/90">${esc(b.mins)}m</span>
+      </div>`).join("");
+  } catch (e) { toast(e.message); }
+}
+
+// ==================== 3. AI ECO-IR AUTOMATION ====================
+function setBrand(br, btn) {
+  ecoBrand = br;
+  document.querySelectorAll(".brand-btn").forEach(b => b.className = "brand-btn btn-secondary text-xs py-1.5");
+  btn.className = "brand-btn pill-active text-xs py-1.5 rounded-lg border";
+}
+async function generateEcoSchedule() {
+  const p = document.getElementById("ecoPrompt").value.trim();
+  if (!p) return toast("Describe your AC Eco schedule");
+  const btn = document.getElementById("genEcoBtn"); btn.textContent = "Parsing with AI..."; btn.disabled = true;
+  try {
+    const nowStr = new Date().toLocaleTimeString("en-GB", { hour:"2-digit", minute:"2-digit", hour12:false });
+    const res = await callGeminiJSON(`Convert this AC automation request into a JSON IR schedule for an ESP32 wearable. Current IST time is ${nowStr}.
+Allowed actions ONLY: "ON_24", "ECO_26", "OFF".
+Also estimate monthly kWh saved (realistic 15-45 kWh) and INR saved (kWh * 9).
+Return strict JSON: { "summary": "Short 1-line summary", "kwh_saved": 28, "inr_saved": 252, "steps": [ { "time": "HH:MM", "action": "ON_24" } ] }.
+Request: ${p}`);
+    ecoData = {
+      brand: ecoBrand, active: true, summary: res.summary || "Eco Schedule",
+      kwh_saved: res.kwh_saved || 24, inr_saved: res.inr_saved || 216,
+      instant_cmd: "", cmd_id: Date.now(),
+      steps: (res.steps || []).slice(0,4).map(s => ({ time: s.time, action: s.action, done: false }))
+    };
+    await fbPut("eco_ir", ecoData);
+    renderEcoUI();
+    toast("Eco-IR schedule deployed to NEXUS ONE!");
+  } catch (e) { toast(e.message); }
+  btn.textContent = "Parse with AI & Deploy to Wearable"; btn.disabled = false;
+}
+async function sendInstantIr(cmd) {
+  try {
+    await fbPatch("eco_ir", { brand: ecoBrand, instant_cmd: cmd, cmd_id: Date.now() });
+    toast(`Queued ${ecoBrand} ${cmd} -> Wearable!`);
+  } catch (e) { toast(e.message); }
+}
+function renderEcoUI() {
+  document.getElementById("ecoImpact").textContent = `Est. ~${ecoData.kwh_saved} kWh (Rs.${ecoData.inr_saved}/mo)`;
+  const el = document.getElementById("ecoTimeline");
+  if (!ecoData.steps?.length) { el.innerHTML = '<div class="text-zinc-500 text-center py-4">No schedule deployed yet.</div>'; return; }
+  el.innerHTML = ecoData.steps.map(s => `
+    <div class="p-2.5 rounded-lg bg-bg border border-border flex items-center justify-between font-mono">
+      <span class="text-zinc-200">${esc(s.time)} IST</span>
+      <span class="text-emerald-400">${esc(ecoData.brand)} → ${esc(s.action)}</span>
+    </div>`).join("");
+}
+
+// ==================== 4. LIVE SAFETY & TELEMETRY POLL ====================
+async function toggleTether() {
+  tetherOn = !tetherOn;
+  document.getElementById("tetherBtn").textContent = tetherOn ? "ACTIVE" : "OFF";
+  await fbPatch("safety", { ble_tether: tetherOn }).catch(()=>{});
+  toast("BLE Anti-Theft Tether: " + (tetherOn ? "ON" : "OFF"));
+}
+async function clearSos() {
+  await fbPatch("safety", { sos_active: false, sos_msg: "Acknowledged" }).catch(()=>{});
+  document.getElementById("sosBanner").classList.add("hidden");
+  toast("SOS cleared");
+}
+async function pollCloudState() {
+  if (!cfg.deviceKey) { document.getElementById("fbText").textContent = "SET KEY"; return; }
+  try {
+    const [st, fc, sf, ec] = await Promise.all([
+      fbGet("study"), fbGet("focus"), fbGet("safety"), fbGet("eco_ir")
+    ]);
+    if (st && st.cards && !studyDeck.cards.length) { studyDeck = st; renderStudyCards(); }
+    if (fc) { focusStats.today_min = fc.today_min || 0; focusStats.sessions = fc.sessions || 0; renderStats(); }
+    if (ec && ec.steps && !ecoData.steps.length) { ecoData = ec; renderEcoUI(); }
+    if (sf) {
+      document.getElementById("deauthVal").textContent = (sf.deauth_alerts || 0) + " Alerts";
+      tetherOn = !!sf.ble_tether;
+      document.getElementById("tetherBtn").textContent = tetherOn ? "ACTIVE" : "OFF";
+      const sos = !!sf.sos_active;
+      document.getElementById("sosBanner").classList.toggle("hidden", !sos);
+      document.getElementById("sosBannerMeta").textContent = sf.sos_time ? ("Triggered at " + sf.sos_time) : "Active on wearable";
+      const sv = document.getElementById("sosStateVal");
+      sv.textContent = sos ? "SOS ACTIVE!" : "ALL CLEAR";
+      sv.className = "font-mono text-sm font-semibold mt-1 " + (sos ? "text-red-400" : "text-emerald-400");
+      document.getElementById("devOnlineTag").textContent = sf.device_online ? "WEARABLE ONLINE" : "STANDBY";
+    }
+  } catch { setFbBadge(false); }
+}
+
+pollCloudState();
+setInterval(pollCloudState, 5000);
+</script>
+</body>
+</html>
