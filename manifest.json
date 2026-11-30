@@ -1,0 +1,16 @@
+{
+  "name": "NEXUS ONE — AI Wearable Companion",
+  "short_name": "NEXUS ONE",
+  "start_url": "./index.html",
+  "display": "standalone",
+  "background_color": "#09090b",
+  "theme_color": "#09090b",
+  "description": "AI Study, Eco-IR Automation & Focus Companion for NEXUS ONE (Knight_OS v7)",
+  "icons": [
+    {
+      "src": "data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 192 192'><rect width='192' height='192' rx='40' fill='%2309090b'/><rect x='24' y='24' width='144' height='144' rx='26' fill='none' stroke='%23e4e4e7' stroke-width='8'/><path d='M64 132V60l64 72V60' fill='none' stroke='%23fafafa' stroke-width='12' stroke-linecap='round' stroke-linejoin='round'/></svg>",
+      "sizes": "192x192",
+      "type": "image/svg+xml"
+    }
+  ]
+}
