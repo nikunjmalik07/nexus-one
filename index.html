@@ -88,7 +88,7 @@
       <div class="card p-4 space-y-3.5">
         <div class="flex items-center justify-between">
           <h2 class="text-sm font-semibold">AI Study & Math Engine</h2>
-          <span id="aiModelBadge" class="text-[11px] font-mono text-zinc-500">auto-discover</span>
+          <span id="aiModelBadge" class="text-[11px] font-mono text-zinc-500">gemini-4-hydrogen</span>
         </div>
 
         <div class="grid grid-cols-3 gap-1.5">
@@ -108,7 +108,7 @@
           <button id="clearPhotoBtn" onclick="clearPhoto()" class="hidden btn-secondary px-3 py-2 text-xs text-zinc-400">Clear</button>
         </div>
 
-        <!-- Visual Diagram Card Preview (240x160 JPEG Push to Wearable!) -->
+        <!-- Visual Diagram Card Preview (240x160 JPEG Push to Wearable) -->
         <div id="diagramPreviewBox" class="hidden p-3 rounded-lg bg-bg border border-border space-y-2.5">
           <div class="flex items-center justify-between">
             <span class="text-[11px] font-mono text-zinc-400">WEARABLE DIAGRAM CARD (240x160)</span>
@@ -177,7 +177,6 @@
         </div>
       </div>
 
-      <!-- B12: Device-Authoritative Focus Analytics (Read-Only Display) -->
       <div class="grid grid-cols-3 gap-2">
         <div class="card p-3">
           <div class="text-[11px] text-zinc-500">Focused Today</div>
@@ -329,15 +328,8 @@
 <script>
 const PWA_SCHEMA_VER = 2;
 const DEFAULT_FB = "https://nexus-one-ai-f957e-default-rtdb.asia-southeast1.firebasedatabase.app";
-// Ordered to route around high-demand 503 spikes automatically!
-const PREFERRED_FREE_MODELS = [
-  "gemini-4-hydrogen",
-  "gemini-3.5-flash-lite",
-  "gemini-3.6-flash",
-  "gemini-3.8-flash",
-  "gemini-2.5-flash-lite",
-  "gemini-flash-latest"
-];
+// Strictly fast 2-model fallback: gemini-4-hydrogen + gemini-3.6-flash
+const GEMINI_MODELS = ["gemini-4-hydrogen", "gemini-3.6-flash"];
 
 let cfg = {
   geminiKey: localStorage.getItem("nx_gemini") || "",
@@ -345,7 +337,6 @@ let cfg = {
   deviceKey: localStorage.getItem("nx_devkey") || ""
 };
 
-let discoveredModels = null;
 let sseSource = null, sseAlive = false;
 let studyMode = "FORMULAS", studyDeck = { mode:"FORMULAS", topic:"", cards:[] }, srsBoxes = [];
 let photoB64 = null, loadedImgObj = null, diagramJpgB64 = null;
@@ -357,7 +348,7 @@ function esc(str) {
   return String(str ?? "").replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;");
 }
 
-// ==================== PHASE 3 PWA MATH SANITIZER & RENDERER ====================
+// ==================== MATH SANITIZER & RENDERER ====================
 function balanceBraces(s) {
   let out = "", d = 0;
   for (const ch of s) {
@@ -386,7 +377,6 @@ function renderMathHtml(raw) {
   s = s.replace(/\\vec\{([^{}]+)\}/g, '<span class="m-vec">$1</span>');
   s = s.replace(/\^\{([^{}]+)\}/g, '<sup>$1</sup>').replace(/\^([A-Za-z0-9+\-])/g, '<sup>$1</sup>');
   s = s.replace(/_\{([^{}]+)\}/g, '<sub>$1</sub>').replace(/_([A-Za-z0-9])/g, '<sub>$1</sub>');
-  // Longest-first ordering ensures \infty is NEVER split into ∞ty by \inf!
   const map = [
     ["\\varepsilon","ε"],["\\lambda","λ"],["\\theta","θ"],["\\omega","ω"],["\\alpha","α"],
     ["\\Delta","Δ"],["\\Sigma","Σ"],["\\infty","∞"],["\\times","×"],["\\cdot","·"],
@@ -398,9 +388,6 @@ function renderMathHtml(raw) {
   return s;
 }
 
-// Deterministic physics-based AC energy savings (no LLM hallucination!)
-// Baseline: 1.5-ton AC (~1.50 kW avg draw at 24C) running 8 hrs/night = 12.0 kWh/night
-// +2C Eco (26C) -> ~12% lower compressor duty (~1.32 kW); OFF -> 0 kW
 function computeDeterministicEcoSavings(steps, tariffInr = 9) {
   const toMin = t => {
     const m = /^(\d{1,2}):(\d{2})$/.exec(String(t || "").trim());
@@ -415,7 +402,7 @@ function computeDeterministicEcoSavings(steps, tariffInr = 9) {
   }).sort((a, b) => a.relMin - b.relMin);
 
   let schedKwh = 0;
-  const nightDur = 480; // 8-hour sleep window
+  const nightDur = 480;
   for (let i = 0; i < rel.length; i++) {
     const start = rel[i].relMin;
     if (start >= nightDur) break;
@@ -431,7 +418,7 @@ function computeDeterministicEcoSavings(steps, tariffInr = 9) {
 function toast(msg) {
   const el = document.getElementById("toast");
   el.textContent = msg; el.classList.remove("hidden");
-  clearTimeout(window._t); window._t = setTimeout(() => el.classList.add("hidden"), 3400);
+  clearTimeout(window._t); window._t = setTimeout(() => el.classList.add("hidden"), 3200);
 }
 function switchTab(id, btn) {
   document.querySelectorAll(".tab-pane").forEach(p => p.classList.remove("active"));
@@ -450,15 +437,13 @@ function saveAppSettings() {
   cfg.geminiKey = document.getElementById("cfgGemini").value.trim();
   cfg.deviceKey = document.getElementById("cfgKey").value.trim();
   cfg.fbUrl = document.getElementById("cfgFb").value.trim().replace(/\/+$/, "") || DEFAULT_FB;
-  discoveredModels = null; // Re-discover models for new key
   localStorage.setItem("nx_gemini", cfg.geminiKey);
   localStorage.setItem("nx_devkey", cfg.deviceKey);
   localStorage.setItem("nx_fb", cfg.fbUrl);
   closeSettings(); toast("Settings saved locally"); connectLiveStream(); testFirebase();
 }
 
-// ==================== B13 FIREBASE REST + SSE (ZERO RULES CHANGE!) ====================
-// Polled state lives in /devices/<key>/state/* ; Heartbeat lives in /devices/<key>/presence.json
+// ==================== FIREBASE REST + LIVE SSE ====================
 function fbRoot(sub = "") {
   if (!cfg.deviceKey) { openSettings(); throw new Error("Set Private Device Key in Settings"); }
   const p = sub ? `/${sub}` : "";
@@ -491,73 +476,58 @@ async function testFirebase() {
   catch { setFbBadge(false); toast("Access denied — check Device Key & Rules"); }
 }
 
-// ==================== GEMINI AUTO-DISCOVERY + 503 BACKOFF ====================
-async function discoverKeyModels() {
-  if (discoveredModels) return discoveredModels;
-  try {
-    const r = await fetch("https://generativelanguage.googleapis.com/v1beta/models", {
-      headers: { "x-goog-api-key": cfg.geminiKey }
-    });
-    if (!r.ok) return [];
-    const j = await r.json();
-    discoveredModels = (j.models || [])
-      .filter(m => (m.supportedGenerationMethods || []).includes("generateContent"))
-      .map(m => m.name.replace(/^models\//, ""))
-      .filter(n => /flash|hydrogen|gemma/i.test(n) && !/tts|live|image|audio|transcribe|robotics/i.test(n));
-    return discoveredModels;
-  } catch { return []; }
-}
-
+// ==================== FAST 2-MODEL GEMINI CLIENT ====================
 async function callGeminiJSON(promptText, base64Img = null) {
   if (!cfg.geminiKey) { openSettings(); throw new Error("Enter Gemini API key in Settings first"); }
   const parts = [{ text: promptText }];
   if (base64Img) parts.push({ inline_data: { mime_type: "image/jpeg", data: base64Img } });
 
-  const dyn = await discoverKeyModels();
-  const candidates = [...new Set([...PREFERRED_FREE_MODELS, ...dyn])];
-  let lastErr = "All models currently busy — try again in 10s";
+  const lastGood = localStorage.getItem("nx_fast_model");
+  const models = GEMINI_MODELS.includes(lastGood)
+    ? [lastGood, ...GEMINI_MODELS.filter(m => m !== lastGood)]
+    : GEMINI_MODELS;
 
-  for (const model of candidates) {
-    for (let attempt = 0; attempt < 2; attempt++) {
-      try {
-        const ver = (attempt === 0) ? "v1beta" : "v1";
-        const r = await fetch(
-          `https://generativelanguage.googleapis.com/${ver}/models/${model}:generateContent`,
-          {
-            method: "POST",
-            headers: { "Content-Type": "application/json", "x-goog-api-key": cfg.geminiKey },
-            body: JSON.stringify({
-              contents: [{ parts }],
-              generationConfig: { responseMimeType: "application/json" }
-            })
-          }
-        );
-        const j = await r.json().catch(() => ({}));
-        if (!r.ok) {
-          lastErr = `HTTP ${r.status} (${model}): ${j.error?.message || "Unavailable"}`;
-          if (r.status === 403) {
-            throw new Error(`HTTP 403: Account/Key blocked (check Google age verification)`);
-          }
-          if (r.status === 503) {
-            // Brief jittered backoff then rotate to next model if still busy
-            await new Promise(res => setTimeout(res, 900 + Math.random() * 600));
-            if (attempt === 0) break; // Rotate immediately to next less-loaded model!
-            continue;
-          }
-          if ([400, 404, 429, 500].includes(r.status)) break;
-          throw new Error(lastErr);
+  const badge = document.getElementById("aiModelBadge");
+  let lastErr = "Models busy — try again in a moment";
+
+  for (const model of models) {
+    if (badge) badge.textContent = "calling " + model + "...";
+    const ctrl = new AbortController();
+    const tid = setTimeout(() => ctrl.abort(), 12000);
+    try {
+      const r = await fetch(
+        `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`,
+        {
+          method: "POST",
+          headers: { "Content-Type": "application/json", "x-goog-api-key": cfg.geminiKey },
+          signal: ctrl.signal,
+          body: JSON.stringify({
+            contents: [{ parts }],
+            generationConfig: { responseMimeType: "application/json" }
+          })
         }
-        const cParts = j.candidates?.[0]?.content?.parts || [];
-        const txtPart = cParts.find(p => p.text && !p.thought) || cParts[cParts.length - 1];
-        let raw = (txtPart?.text || "").trim().replace(/^```(?:json)?\s*/i, "").replace(/\s*```$/, "");
-        document.getElementById("aiModelBadge").textContent = model;
-        return JSON.parse(raw);
-      } catch (e) {
-        lastErr = e.message || lastErr;
-        if (String(lastErr).includes("HTTP 403")) throw e;
+      );
+      clearTimeout(tid);
+      const j = await r.json().catch(() => ({}));
+      if (!r.ok) {
+        lastErr = `HTTP ${r.status} (${model}): ${j.error?.message || "Unavailable"}`;
+        if (r.status === 403) throw new Error("HTTP 403: Account/Key blocked (check Google age verification)");
+        continue;
       }
+      const cParts = j.candidates?.[0]?.content?.parts || [];
+      const txtPart = cParts.find(p => p.text && !p.thought) || cParts[cParts.length - 1];
+      let raw = (txtPart?.text || "").trim().replace(/^```(?:json)?\s*/i, "").replace(/\s*```$/, "");
+      localStorage.setItem("nx_fast_model", model);
+      if (badge) badge.textContent = model;
+      return JSON.parse(raw);
+    } catch (e) {
+      clearTimeout(tid);
+      if (e.name === "AbortError") { lastErr = `Timeout (12s) on ${model}`; continue; }
+      lastErr = e.message || lastErr;
+      if (String(lastErr).includes("HTTP 403")) throw e;
     }
   }
+  if (badge) badge.textContent = "failed — retry";
   throw new Error(lastErr);
 }
 
@@ -599,7 +569,6 @@ function rebuildWearableDiagram() {
   const dw = Math.round(loadedImgObj.width * sc), dh = Math.round(loadedImgObj.height * sc);
   const dx = Math.round((240 - dw) / 2), dy = Math.round((160 - dh) / 2);
 
-  // Feature-detect ctx.filter; fallback to getImageData inversion for older Safari/WebViews!
   if (typeof ctx.filter === "string") {
     ctx.filter = invert ? "invert(1) contrast(1.35) brightness(1.05)" : "contrast(1.15)";
     ctx.drawImage(loadedImgObj, dx, dy, dw, dh);
@@ -703,7 +672,7 @@ async function pushStudyToWearable() {
   } catch (e) { toast(e.message); }
 }
 
-// ==================== 2. FOCUS (B12: DEVICE IS SOURCE OF TRUTH!) ====================
+// ==================== 2. FOCUS ====================
 function selectFocus(w, b, lbl, btn) {
   clearInterval(focusTimer); focusTimer = null;
   focusWork = w; focusBreak = b; focusLabel = lbl; focusRem = w * 60;
@@ -724,7 +693,6 @@ async function toggleFocusTimer() {
     fbPatchState("focus", { state: "PAUSE", cmd_id: Date.now() }).catch(()=>{});
   } else {
     document.getElementById("focusStatus").textContent = "SYNCED & RUNNING ON WEARABLE";
-    // B12: PWA sends only command/technique; wearable owns today_min & sessions!
     fbPatchState("focus", { technique: focusLabel, work_min: focusWork, break_min: focusBreak, state: "RUN", cmd_id: Date.now() }).catch(()=>{});
     focusTimer = setInterval(() => {
       if (focusRem > 0) { focusRem--; updateFocusUI(); }
@@ -757,7 +725,7 @@ async function generateFocusPlan() {
   } catch (e) { toast(e.message); }
 }
 
-// ==================== 3. AI ECO-IR (DETERMINISTIC PHYSICS SAVINGS!) ====================
+// ==================== 3. AI ECO-IR ====================
 function setBrand(br, btn) {
   ecoBrand = br;
   document.querySelectorAll(".brand-btn").forEach(b => b.className = "brand-btn btn-secondary text-xs py-1.5");
@@ -778,7 +746,7 @@ Request: ${p}`);
       action: ["ON_24","ECO_26","OFF"].includes(String(s.action).toUpperCase()) ? String(s.action).toUpperCase() : "ECO_26",
       done: false
     }));
-    const est = computeDeterministicEcoSavings(steps, 9); // Deterministic physics formula!
+    const est = computeDeterministicEcoSavings(steps, 9);
     ecoData = {
       brand: ecoBrand, active: true, summary: sanitizeMathExpr(res.summary || "Daily Eco Schedule", 40),
       kwh_saved: est.kwh, inr_saved: est.inr,
@@ -808,7 +776,7 @@ function renderEcoUI() {
     </div>`).join("");
 }
 
-// ==================== 4. LIVE STATE RENDER + SSE STREAM (B13) ====================
+// ==================== 4. LIVE STATE RENDER + SSE ====================
 async function toggleTether() {
   tetherOn = !tetherOn;
   document.getElementById("tetherBtn").textContent = tetherOn ? "ACTIVE" : "OFF";
@@ -826,7 +794,6 @@ function applyFullSnapshot(root) {
   const state = root.state || {};
   const pres  = root.presence || {};
 
-  // Schema handshake check
   const warn = document.getElementById("schemaWarn");
   if (pres.schema_ver && pres.schema_ver !== PWA_SCHEMA_VER) {
     warn.textContent = `Schema mismatch: Wearable v${pres.schema_ver} vs PWA v${PWA_SCHEMA_VER} — update firmware/app.`;
