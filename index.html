@@ -329,7 +329,7 @@
 const PWA_SCHEMA_VER = 2;
 const DEFAULT_FB = "https://nexus-one-ai-f957e-default-rtdb.asia-southeast1.firebasedatabase.app";
 // Strictly fast 2-model fallback: gemini-4-hydrogen + gemini-3.6-flash
-const GEMINI_MODELS = ["gemini-4-hydrogen", "gemini-3.6-flash"];
+const GEMINI_MODELS = ["gemini-4-hydrogen", "gemini-3.6-flash", "gemini-3.5-flash-lite"];
 
 let cfg = {
   geminiKey: localStorage.getItem("nx_gemini") || "",
@@ -488,53 +488,55 @@ async function callGeminiJSON(promptText, base64Img = null) {
     : GEMINI_MODELS;
 
   const badge = document.getElementById("aiModelBadge");
-  let lastErr = "Models busy — retry in a few seconds";
+  let lastErr = "Models busy — retry in a moment";
 
   for (const model of models) {
-    if (badge) badge.textContent = "calling " + model + "...";
-    // Try with minimal thinking first (fast ~2s), fallback without thinkingConfig if 400
-    for (const useMinThink of [true, false]) {
-      const ctrl = new AbortController();
-      const tid = setTimeout(() => ctrl.abort(), 25000);
-      try {
-        const genCfg = useMinThink
-          ? { responseMimeType: "application/json", thinkingConfig: { thinkingLevel: "minimal" } }
-          : { responseMimeType: "application/json" };
-        const r = await fetch(
-          `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${encodeURIComponent(cfg.geminiKey)}`,
-          {
-            method: "POST",
-            headers: { "Content-Type": "application/json" },
-            signal: ctrl.signal,
-            body: JSON.stringify({ contents: [{ parts }], generationConfig: genCfg })
-          }
-        );
-        clearTimeout(tid);
-        const j = await r.json().catch(() => ({}));
-        if (!r.ok) {
-          lastErr = `HTTP ${r.status} (${model}): ${j.error?.message || "Unavailable"}`;
-          if (r.status === 400 && useMinThink) continue; // Retry same model without thinkingConfig
-          if (r.status === 403) throw new Error(lastErr);
-          break; // Try next model on 404/429/500/503
+    let sec = 0;
+    if (badge) badge.textContent = `${model} (0s)...`;
+    const tickId = setInterval(() => {
+      sec++;
+      if (badge) badge.textContent = `${model} (${sec}s)...`;
+    }, 1000);
+
+    const ctrl = new AbortController();
+    const tid = setTimeout(() => ctrl.abort(), 45000); // 45s allows Free Tier thinking models to finish!
+    try {
+      const r = await fetch(
+        `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${encodeURIComponent(cfg.geminiKey)}`,
+        {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          signal: ctrl.signal,
+          body: JSON.stringify({
+            contents: [{ parts }],
+            generationConfig: { responseMimeType: "application/json" }
+          })
         }
-        const cParts = j.candidates?.[0]?.content?.parts || [];
-        const txtPart = cParts.find(p => p.text && !p.thought) || cParts[cParts.length - 1];
-        let raw = (txtPart?.text || "").trim().replace(/^```(?:json)?\s*/i, "").replace(/\s*```$/, "");
-        localStorage.setItem("nx_fast_model", model);
-        if (badge) badge.textContent = model;
-        return JSON.parse(raw);
-      } catch (e) {
-        clearTimeout(tid);
-        if (e.name === "AbortError") { lastErr = `Timeout (25s) on ${model}`; break; }
-        lastErr = e.message || lastErr;
-        if (String(lastErr).includes("HTTP 403")) throw e;
-        break;
+      );
+      clearTimeout(tid); clearInterval(tickId);
+      const j = await r.json().catch(() => ({}));
+      if (!r.ok) {
+        lastErr = `HTTP ${r.status} (${model}): ${j.error?.message || "Unavailable"}`;
+        if (r.status === 403) throw new Error(lastErr);
+        continue;
       }
+      const cParts = j.candidates?.[0]?.content?.parts || [];
+      const txtPart = cParts.find(p => p.text && !p.thought) || cParts[cParts.length - 1];
+      let raw = (txtPart?.text || "").trim().replace(/^```(?:json)?\s*/i, "").replace(/\s*```$/, "");
+      localStorage.setItem("nx_fast_model", model);
+      if (badge) badge.textContent = `${model} (${sec}s)`;
+      return JSON.parse(raw);
+    } catch (e) {
+      clearTimeout(tid); clearInterval(tickId);
+      if (e.name === "AbortError") { lastErr = `Timeout (45s) on ${model}`; continue; }
+      lastErr = e.message || lastErr;
+      if (String(lastErr).includes("HTTP 403")) throw e;
     }
   }
-  if (badge) badge.textContent = "err — check toast";
+  if (badge) badge.textContent = "failed — retry";
   throw new Error(lastErr);
 }
+  
   
 
 // ==================== 1. AI STUDY ENGINE + DIAGRAM CARD ====================
@@ -620,20 +622,18 @@ async function generateStudyDeck() {
   btn.textContent = "Generating..."; btn.disabled = true;
   try {
     const styleRule = studyMode === "FORMULAS"
-      ? "Generate 6 to 8 essential formulas. 'f' = Formula name (max 26 chars), 'b' = Clean equation (max 85 chars)."
+      ? "Generate 5 essential formulas. 'f' = Formula name (max 24 chars), 'b' = Clean equation (max 78 chars)."
       : studyMode === "FLASHCARDS"
-      ? "Generate 6 to 8 high-yield Q&A flashcards. 'f' = Short crisp question (max 42 chars), 'b' = Concise answer (max 85 chars)."
-      : "Generate 6 to 8 high-yield revision summary points. 'f' = Sub-heading (max 26 chars), 'b' = Core takeaway (max 85 chars).";
-    const prompt = `You are a JEE/STEM study assistant formatting cards for a 240x240 smart wearable with a built-in Micro-Math renderer.
-MATH FORMAT RULES:
-- Use ONLY these tokens: \\frac{a}{b}, \\sqrt{x}, \\vec{r}, ^2, ^{n}, _0, _{cm}, \\theta, \\omega, \\alpha, \\tau, \\pi, \\Delta, \\Sigma, \\mu, \\lambda, \\phi, \\eps, \\int, \\infty, \\pm, \\times, \\cdot, \\le, \\ge, \\ne, \\to, \\deg.
-- Write sin, cos, tan, log, ln WITHOUT leading backslash. Do NOT wrap in $...$ or use Unicode math symbols.
-- Use ';' to separate two short equations on separate lines.
+      ? "Generate 5 high-yield Q&A flashcards. 'f' = Short crisp question (max 40 chars), 'b' = Concise answer (max 78 chars)."
+      : "Generate 5 high-yield revision summary points. 'f' = Sub-heading (max 24 chars), 'b' = Core takeaway (max 78 chars).";
+    const prompt = `Concise JEE/STEM study card generator for a 240x240 wearable Micro-Math display.
+Allowed LaTeX tokens ONLY: \\frac{a}{b}, \\sqrt{x}, \\vec{r}, ^2, ^{n}, _0, _{cm}, \\theta, \\omega, \\alpha, \\tau, \\pi, \\Delta, \\Sigma, \\mu, \\lambda, \\phi, \\eps, \\int, \\infty, \\pm, \\times, \\cdot, \\le, \\ge, \\ne, \\to, \\deg.
+Write sin, cos, tan, log, ln without backslash. No $ signs. Use ';' between two equations.
 ${styleRule}
-Return strict JSON: { "topic": "Short Topic (max 20 chars)", "cards": [ { "f": "...", "b": "..." } ] }.
-User input: ${txt || "Extract key formulas/concepts from the attached textbook/notes photo."}`;
+Return strict JSON: { "topic": "Short Topic", "cards": [ { "f": "...", "b": "..." } ] }.
+Input: ${txt || "Extract from attached photo."}`;
     const res = await callGeminiJSON(prompt, photoB64);
-    const cleaned = (res.cards || []).slice(0, 8).map(c => ({
+    const cleaned = (res.cards || []).slice(0, 6).map(c => ({
       f: sanitizeMathExpr(c.f, 44),
       b: sanitizeMathExpr(c.b, 98)
     }));
