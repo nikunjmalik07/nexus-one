@@ -7,7 +7,7 @@
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <link rel="manifest" href="manifest.json" />
-  <title>NEXUS ONE // Companion v7.1</title>
+  <title>NEXUS ONE // Companion v8.0</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
   <script src="https://cdn.tailwindcss.com"></script>
@@ -33,11 +33,11 @@
     .input-clean { background:#09090b; border:1px solid #27272a; color:#fafafa; border-radius:8px; outline:none; }
     .input-clean:focus { border-color:#71717a; }
     .tab-pane { display:none; } .tab-pane.active { display:block; }
-    /* Clean Stacked Fraction & Radical Typography */
     .m-frac { display:inline-flex; flex-direction:column; align-items:center; vertical-align:middle; margin:0 3px; line-height:1.05; font-size:.88em; }
     .m-num { border-bottom:1px solid #a1a1aa; padding:0 3px 1px; }
     .m-den { padding:1px 3px 0; }
     .m-rad { border-top:1px solid #e4e4e7; padding:0 2px; }
+    .m-vec { text-decoration:overline; }
   </style>
 </head>
 <body class="font-sans antialiased min-h-screen pb-24">
@@ -49,7 +49,7 @@
         <div class="w-6 h-6 rounded-md border border-zinc-600 flex items-center justify-center font-mono text-xs font-semibold">N</div>
         <div>
           <div class="text-sm font-semibold tracking-tight leading-none">NEXUS ONE</div>
-          <div class="text-[11px] text-zinc-500 font-mono mt-0.5">Knight_OS v7.1</div>
+          <div id="fwVerTag" class="text-[11px] text-zinc-500 font-mono mt-0.5">Knight_OS v8.0</div>
         </div>
       </div>
       <div class="flex items-center gap-2">
@@ -64,6 +64,9 @@
     </div>
   </header>
 
+  <!-- Schema Mismatch Notice -->
+  <div id="schemaWarn" class="hidden bg-amber-950/80 border-b border-amber-800 px-4 py-2 text-center text-xs font-mono text-amber-200"></div>
+
   <!-- Live SOS Banner -->
   <div id="sosBanner" class="hidden bg-red-950/90 border-b border-red-800 px-4 py-3">
     <div class="max-w-xl mx-auto flex items-center justify-between gap-3">
@@ -76,7 +79,7 @@
   </div>
 
   <!-- Toast -->
-  <div id="toast" class="fixed top-16 left-1/2 -translate-x-1/2 z-50 hidden px-3.5 py-2 rounded-lg bg-zinc-900 border border-zinc-700 text-xs font-mono text-zinc-100 shadow-lg"></div>
+  <div id="toast" class="fixed top-16 left-1/2 -translate-x-1/2 z-50 hidden max-w-[92vw] px-3.5 py-2 rounded-lg bg-zinc-900 border border-zinc-700 text-xs font-mono text-zinc-100 shadow-lg"></div>
 
   <main class="max-w-xl mx-auto px-4 pt-5 space-y-4">
 
@@ -85,7 +88,7 @@
       <div class="card p-4 space-y-3.5">
         <div class="flex items-center justify-between">
           <h2 class="text-sm font-semibold">AI Study & Math Engine</h2>
-          <span id="aiModelBadge" class="text-[11px] font-mono text-zinc-500">gemini-3.5-flash-lite</span>
+          <span id="aiModelBadge" class="text-[11px] font-mono text-zinc-500">auto-discover</span>
         </div>
 
         <div class="grid grid-cols-3 gap-1.5">
@@ -132,7 +135,7 @@
       <div class="card p-4 space-y-2.5">
         <div class="flex items-center justify-between">
           <div class="text-xs font-mono text-zinc-400" id="deckHeader">ACTIVE WEARABLE DECK (0 CARDS)</div>
-          <span class="text-[11px] font-mono text-zinc-500">Micro-Math IPS</span>
+          <span class="text-[11px] font-mono text-zinc-500">Micro-Math + SRS</span>
         </div>
         <div id="cardsList" class="space-y-2">
           <div class="text-xs text-zinc-500 py-6 text-center">No cards yet. Generate from a topic or textbook photo above.</div>
@@ -174,6 +177,7 @@
         </div>
       </div>
 
+      <!-- B12: Device-Authoritative Focus Analytics (Read-Only Display) -->
       <div class="grid grid-cols-3 gap-2">
         <div class="card p-3">
           <div class="text-[11px] text-zinc-500">Focused Today</div>
@@ -184,8 +188,8 @@
           <div id="statSess" class="font-mono text-xl font-semibold mt-1">0</div>
         </div>
         <div class="card p-3">
-          <div class="text-[11px] text-zinc-500">Completion</div>
-          <div id="statStreak" class="font-mono text-xl font-semibold mt-1 text-emerald-400">--</div>
+          <div class="text-[11px] text-zinc-500">Wearable State</div>
+          <div id="statState" class="font-mono text-base font-semibold mt-1.5 text-emerald-400">IDLE</div>
         </div>
       </div>
 
@@ -214,7 +218,7 @@
           <button onclick="setBrand('DAIKIN',this)" class="brand-btn btn-secondary text-xs py-1.5">Daikin</button>
         </div>
 
-        <textarea id="ecoPrompt" rows="2" class="input-clean w-full p-3 text-sm" placeholder="e.g. 'Cool at 24C now, switch to 26C Eco at 01:00, and turn OFF at 02:30'"></textarea>
+        <textarea id="ecoPrompt" rows="2" class="input-clean w-full p-3 text-sm" placeholder="e.g. 'Cool at 24C at 23:30, switch to 26C Eco at 01:00, and turn OFF at 02:30'"></textarea>
 
         <button id="genEcoBtn" onclick="generateEcoSchedule()" class="btn-primary w-full py-2.5 text-xs">Parse with AI & Deploy to Wearable</button>
 
@@ -230,7 +234,7 @@
 
       <div class="card p-4 space-y-3">
         <div class="flex items-center justify-between">
-          <div class="text-xs font-mono text-zinc-400" id="ecoHeader">ACTIVE AUTOMATION TIMELINE</div>
+          <div class="text-xs font-mono text-zinc-400" id="ecoHeader">DAILY AUTOMATION TIMELINE</div>
           <div id="ecoImpact" class="text-xs font-mono text-emerald-400">Est. Save: --</div>
         </div>
         <div id="ecoTimeline" class="space-y-2 text-xs text-zinc-400">
@@ -243,7 +247,7 @@
     <section id="tab-safety" class="tab-pane space-y-4">
       <div class="card p-4 space-y-3">
         <div class="flex items-center justify-between">
-          <h2 class="text-sm font-semibold">Campus Safety & Cyber-Shield</h2>
+          <h2 class="text-sm font-semibold">Campus Safety & Telemetry</h2>
           <span id="devOnlineTag" class="text-[11px] font-mono text-zinc-500">STANDBY</span>
         </div>
         <div class="grid grid-cols-2 gap-2">
@@ -252,25 +256,25 @@
             <div id="sosStateVal" class="font-mono text-sm font-semibold mt-1 text-emerald-400">ALL CLEAR</div>
           </div>
           <div class="p-3 rounded-lg bg-bg border border-border">
-            <div class="text-[11px] text-zinc-500">Wi-Fi Deauth Guard</div>
-            <div id="deauthVal" class="font-mono text-sm font-semibold mt-1">0 Alerts</div>
+            <div class="text-[11px] text-zinc-500">Deauth Monitor (Passive)</div>
+            <div id="deauthVal" class="font-mono text-sm font-semibold mt-1">0 Events</div>
           </div>
         </div>
         <div class="p-3 rounded-lg bg-bg border border-border flex items-center justify-between">
           <div>
-            <div class="text-xs font-medium">BLE Anti-Theft Tether Flag</div>
-            <div class="text-[11px] text-zinc-500">Arms [TETH] badge on OLED; launch Guard in NEXUS LAB</div>
+            <div class="text-xs font-medium">BLE Tether Mode Flag</div>
+            <div class="text-[11px] text-zinc-500">Arms [TH] badge; open Guard manually in Lab</div>
           </div>
           <button id="tetherBtn" onclick="toggleTether()" class="btn-secondary px-3 py-1.5 text-xs font-mono">OFF</button>
         </div>
       </div>
 
       <div class="card p-4 space-y-2.5">
-        <div class="text-xs font-mono text-zinc-400">WEARABLE ARCHITECTURE</div>
+        <div class="text-xs font-mono text-zinc-400">WEARABLE STATUS</div>
         <div class="text-xs text-zinc-400 leading-relaxed space-y-1">
-          <div><span class="text-zinc-200 font-medium">MCU:</span> Seeed XIAO ESP32-S3 (Dual-Core FreeRTOS, 80/160/240MHz)</div>
-          <div><span class="text-zinc-200 font-medium">Displays:</span> 1.3" 240x240 ST7789 IPS + 0.96" Dual-Color OLED</div>
-          <div><span class="text-zinc-200 font-medium">Math & Vision:</span> Native Micro-Math Renderer + 240x160 PSRAM JPEG Cards</div>
+          <div><span class="text-zinc-200 font-medium">MCU:</span> Seeed XIAO ESP32-S3 (Dual-Core FreeRTOS + ArduinoJson v7)</div>
+          <div><span class="text-zinc-200 font-medium">Sync:</span> Private RTDB ETag + Live SSE Stream (Schema v2)</div>
+          <div id="lastSeenLine"><span class="text-zinc-200 font-medium">Last Seen:</span> --</div>
         </div>
       </div>
     </section>
@@ -323,8 +327,17 @@
   </div>
 
 <script>
+const PWA_SCHEMA_VER = 2;
 const DEFAULT_FB = "https://nexus-one-ai-f957e-default-rtdb.asia-southeast1.firebasedatabase.app";
-const GEMINI_FREE_MODELS = ["gemini-3.5-flash-lite", "gemini-3.8-flash", "gemini-4-hydrogen"];
+// Ordered to route around high-demand 503 spikes automatically!
+const PREFERRED_FREE_MODELS = [
+  "gemini-4-hydrogen",
+  "gemini-3.5-flash-lite",
+  "gemini-3.6-flash",
+  "gemini-3.8-flash",
+  "gemini-2.5-flash-lite",
+  "gemini-flash-latest"
+];
 
 let cfg = {
   geminiKey: localStorage.getItem("nx_gemini") || "",
@@ -332,43 +345,93 @@ let cfg = {
   deviceKey: localStorage.getItem("nx_devkey") || ""
 };
 
-let studyMode = "FORMULAS", studyDeck = { mode:"FORMULAS", topic:"", cards:[] };
+let discoveredModels = null;
+let sseSource = null, sseAlive = false;
+let studyMode = "FORMULAS", studyDeck = { mode:"FORMULAS", topic:"", cards:[] }, srsBoxes = [];
 let photoB64 = null, loadedImgObj = null, diagramJpgB64 = null;
 let ecoBrand = "VOLTAS", ecoData = { brand:"VOLTAS", active:false, kwh_saved:0, inr_saved:0, steps:[] };
 let focusWork = 52, focusBreak = 17, focusLabel = "52/17 Deep Work", focusRem = 52*60, focusTimer = null;
-let focusStats = { today_min:0, sessions:0, started:0 };
 let tetherOn = false;
 
 function esc(str) {
   return String(str ?? "").replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;");
 }
 
-// Mirrors the ESP32-S3 Native Micro-Math Renderer right in the browser!
+// ==================== PHASE 3 PWA MATH SANITIZER & RENDERER ====================
+function balanceBraces(s) {
+  let out = "", d = 0;
+  for (const ch of s) {
+    if (ch === "{") { d++; out += ch; }
+    else if (ch === "}") { if (d > 0) { d--; out += ch; } }
+    else out += ch;
+  }
+  return out + "}".repeat(d);
+}
+
+function sanitizeMathExpr(raw, maxLen = 100) {
+  let s = String(raw ?? "")
+    .replace(/\f/g, "\\f").replace(/\t(au|heta|imes|o\b)/g, "\\t$1")
+    .replace(/\\(d|t)frac/g, "\\frac")
+    .replace(/\\left|\\right/g, "")
+    .replace(/\\text\{([^{}]*)\}/g, "$1")
+    .replace(/\\(sin|cos|tan|log|ln)\b/g, "$1")
+    .replace(/[^\x20-\x7E]/g, " ").replace(/\s+/g, " ").trim();
+  return balanceBraces(s.slice(0, maxLen));
+}
+
 function renderMathHtml(raw) {
-  let s = esc(raw || "");
-  // Stacked fractions: \frac{a}{b}
+  let s = esc(sanitizeMathExpr(raw, 120));
   s = s.replace(/\\frac\{([^{}]+)\}\{([^{}]+)\}/g, '<span class="m-frac"><span class="m-num">$1</span><span class="m-den">$2</span></span>');
-  // Square roots: \sqrt{x} or sqrt(x)
-  s = s.replace(/\\sqrt\{([^{}]+)\}/g, '√<span class="m-rad">$1</span>');
-  s = s.replace(/sqrt\(([^()]+)\)/g, '√<span class="m-rad">$1</span>');
-  // Superscripts & Subscripts
+  s = s.replace(/\\sqrt\{([^{}]+)\}/g, '√<span class="m-rad">$1</span>').replace(/sqrt\(([^()]+)\)/g, '√<span class="m-rad">$1</span>');
+  s = s.replace(/\\vec\{([^{}]+)\}/g, '<span class="m-vec">$1</span>');
   s = s.replace(/\^\{([^{}]+)\}/g, '<sup>$1</sup>').replace(/\^([A-Za-z0-9+\-])/g, '<sup>$1</sup>');
   s = s.replace(/_\{([^{}]+)\}/g, '<sub>$1</sub>').replace(/_([A-Za-z0-9])/g, '<sub>$1</sub>');
-  // Greek & Math Symbols
-  const map = {
-    "\\theta":"θ","\\omega":"ω","\\alpha":"α","\\tau":"τ","\\pi":"π","\\Delta":"Δ","\\Sigma":"Σ",
-    "\\mu":"μ","\\lambda":"λ","\\phi":"φ","\\eps":"ε","\\varepsilon":"ε","\\int":"∫","\\inf":"∞",
-    "\\infty":"∞","\\pm":"±","\\times":"×","\\cdot":"·","\\le":"≤","\\ge":"≥","\\ne":"≠",
-    "\\to":"→","-\\&gt;":"→","-&gt;":"→","\\deg":"°"
-  };
-  for (const [k,v] of Object.entries(map)) s = s.split(k).join(v);
+  // Longest-first ordering ensures \infty is NEVER split into ∞ty by \inf!
+  const map = [
+    ["\\varepsilon","ε"],["\\lambda","λ"],["\\theta","θ"],["\\omega","ω"],["\\alpha","α"],
+    ["\\Delta","Δ"],["\\Sigma","Σ"],["\\infty","∞"],["\\times","×"],["\\cdot","·"],
+    ["\\deg","°"],["\\tau","τ"],["\\phi","φ"],["\\eps","ε"],["\\int","∫"],
+    ["\\inf","∞"],["\\pi","π"],["\\mu","μ"],["\\pm","±"],["\\le","≤"],
+    ["\\ge","≥"],["\\ne","≠"],["\\to","→"],["-&gt;","→"]
+  ];
+  for (const [k, v] of map) s = s.split(k).join(v);
   return s;
+}
+
+// Deterministic physics-based AC energy savings (no LLM hallucination!)
+// Baseline: 1.5-ton AC (~1.50 kW avg draw at 24C) running 8 hrs/night = 12.0 kWh/night
+// +2C Eco (26C) -> ~12% lower compressor duty (~1.32 kW); OFF -> 0 kW
+function computeDeterministicEcoSavings(steps, tariffInr = 9) {
+  const toMin = t => {
+    const m = /^(\d{1,2}):(\d{2})$/.exec(String(t || "").trim());
+    return m ? ((Number(m[1]) % 24) * 60 + (Number(m[2]) % 60)) : 0;
+  };
+  if (!steps || !steps.length) return { kwh: 0, inr: 0 };
+  const s0 = toMin(steps[0].time);
+  const rel = steps.map(st => {
+    let d = toMin(st.time) - s0;
+    if (d < 0) d += 1440;
+    return { ...st, relMin: d };
+  }).sort((a, b) => a.relMin - b.relMin);
+
+  let schedKwh = 0;
+  const nightDur = 480; // 8-hour sleep window
+  for (let i = 0; i < rel.length; i++) {
+    const start = rel[i].relMin;
+    if (start >= nightDur) break;
+    const end = (i + 1 < rel.length) ? Math.min(nightDur, rel[i + 1].relMin) : nightDur;
+    const hrs = Math.max(0, (end - start) / 60);
+    const kw  = rel[i].action === "OFF" ? 0 : (rel[i].action === "ECO_26" ? 1.32 : 1.50);
+    schedKwh += hrs * kw;
+  }
+  const kwh = Math.max(0, Math.round((12.0 - schedKwh) * 30));
+  return { kwh, inr: Math.round(kwh * tariffInr) };
 }
 
 function toast(msg) {
   const el = document.getElementById("toast");
   el.textContent = msg; el.classList.remove("hidden");
-  clearTimeout(window._t); window._t = setTimeout(() => el.classList.add("hidden"), 2600);
+  clearTimeout(window._t); window._t = setTimeout(() => el.classList.add("hidden"), 3400);
 }
 function switchTab(id, btn) {
   document.querySelectorAll(".tab-pane").forEach(p => p.classList.remove("active"));
@@ -387,81 +450,118 @@ function saveAppSettings() {
   cfg.geminiKey = document.getElementById("cfgGemini").value.trim();
   cfg.deviceKey = document.getElementById("cfgKey").value.trim();
   cfg.fbUrl = document.getElementById("cfgFb").value.trim().replace(/\/+$/, "") || DEFAULT_FB;
+  discoveredModels = null; // Re-discover models for new key
   localStorage.setItem("nx_gemini", cfg.geminiKey);
   localStorage.setItem("nx_devkey", cfg.deviceKey);
   localStorage.setItem("nx_fb", cfg.fbUrl);
-  closeSettings(); toast("Private settings saved locally"); testFirebase();
+  closeSettings(); toast("Settings saved locally"); connectLiveStream(); testFirebase();
 }
 
-// ==================== SECURE FIREBASE REST HELPERS ====================
-function fbPath(sub) {
+// ==================== B13 FIREBASE REST + SSE (ZERO RULES CHANGE!) ====================
+// Polled state lives in /devices/<key>/state/* ; Heartbeat lives in /devices/<key>/presence.json
+function fbRoot(sub = "") {
   if (!cfg.deviceKey) { openSettings(); throw new Error("Set Private Device Key in Settings"); }
-  return `${cfg.fbUrl}/devices/${encodeURIComponent(cfg.deviceKey)}/${sub}.json`;
+  const p = sub ? `/${sub}` : "";
+  return `${cfg.fbUrl}/devices/${encodeURIComponent(cfg.deviceKey)}${p}.json`;
 }
-async function fbPut(path, data) {
-  const r = await fetch(fbPath(path), { method:"PUT", headers:{"Content-Type":"application/json"}, body:JSON.stringify(data) });
+function fbState(sub) { return fbRoot(`state/${sub}`); }
+
+async function fbPutState(sub, data) {
+  const r = await fetch(fbState(sub), { method:"PUT", headers:{"Content-Type":"application/json"}, body:JSON.stringify(data) });
   if (!r.ok) throw new Error("Firebase PUT failed (check Device Key)");
   setFbBadge(true); return r.json();
 }
-async function fbPatch(path, data) {
-  const r = await fetch(fbPath(path), { method:"PATCH", headers:{"Content-Type":"application/json"}, body:JSON.stringify(data) });
+async function fbPatchState(sub, data) {
+  const r = await fetch(fbState(sub), { method:"PATCH", headers:{"Content-Type":"application/json"}, body:JSON.stringify(data) });
   if (!r.ok) throw new Error("Firebase PATCH failed");
   setFbBadge(true); return r.json();
 }
-async function fbGet(path) {
-  const r = await fetch(fbPath(path));
+async function fbGetRaw(sub = "") {
+  const r = await fetch(fbRoot(sub));
   if (!r.ok) throw new Error("Firebase GET failed");
   setFbBadge(true); return r.json();
 }
 function setFbBadge(ok) {
   document.getElementById("fbDot").className = "w-1.5 h-1.5 rounded-full " + (ok ? "bg-emerald-500" : "bg-red-500");
-  document.getElementById("fbText").textContent = ok ? "CLOUD OK" : "LOCKED";
+  document.getElementById("fbText").textContent = ok ? (sseAlive ? "LIVE SSE" : "CLOUD OK") : "LOCKED";
 }
 async function testFirebase() {
   if (!cfg.deviceKey) { toast("Enter Private Device Key first"); return; }
-  try { await fbGet("safety"); toast("Secure Firebase connected!"); pollCloudState(); }
+  try { await pollCloudState(); toast("Secure Firebase connected!"); }
   catch { setFbBadge(false); toast("Access denied — check Device Key & Rules"); }
 }
 
-// ==================== GEMINI FREE-TIER API (AUTO-FALLBACK) ====================
+// ==================== GEMINI AUTO-DISCOVERY + 503 BACKOFF ====================
+async function discoverKeyModels() {
+  if (discoveredModels) return discoveredModels;
+  try {
+    const r = await fetch("https://generativelanguage.googleapis.com/v1beta/models", {
+      headers: { "x-goog-api-key": cfg.geminiKey }
+    });
+    if (!r.ok) return [];
+    const j = await r.json();
+    discoveredModels = (j.models || [])
+      .filter(m => (m.supportedGenerationMethods || []).includes("generateContent"))
+      .map(m => m.name.replace(/^models\//, ""))
+      .filter(n => /flash|hydrogen|gemma/i.test(n) && !/tts|live|image|audio|transcribe|robotics/i.test(n));
+    return discoveredModels;
+  } catch { return []; }
+}
+
 async function callGeminiJSON(promptText, base64Img = null) {
   if (!cfg.geminiKey) { openSettings(); throw new Error("Enter Gemini API key in Settings first"); }
   const parts = [{ text: promptText }];
   if (base64Img) parts.push({ inline_data: { mime_type: "image/jpeg", data: base64Img } });
 
-  let lastErr = "Gemini API error";
-  for (const model of GEMINI_FREE_MODELS) {
-    try {
-      const r = await fetch(
-        `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${encodeURIComponent(cfg.geminiKey)}`,
-        {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({
-            contents: [{ parts }],
-            generationConfig: { responseMimeType: "application/json" }
-          })
+  const dyn = await discoverKeyModels();
+  const candidates = [...new Set([...PREFERRED_FREE_MODELS, ...dyn])];
+  let lastErr = "All models currently busy — try again in 10s";
+
+  for (const model of candidates) {
+    for (let attempt = 0; attempt < 2; attempt++) {
+      try {
+        const ver = (attempt === 0) ? "v1beta" : "v1";
+        const r = await fetch(
+          `https://generativelanguage.googleapis.com/${ver}/models/${model}:generateContent`,
+          {
+            method: "POST",
+            headers: { "Content-Type": "application/json", "x-goog-api-key": cfg.geminiKey },
+            body: JSON.stringify({
+              contents: [{ parts }],
+              generationConfig: { responseMimeType: "application/json" }
+            })
+          }
+        );
+        const j = await r.json().catch(() => ({}));
+        if (!r.ok) {
+          lastErr = `HTTP ${r.status} (${model}): ${j.error?.message || "Unavailable"}`;
+          if (r.status === 403) {
+            throw new Error(`HTTP 403: Account/Key blocked (check Google age verification)`);
+          }
+          if (r.status === 503) {
+            // Brief jittered backoff then rotate to next model if still busy
+            await new Promise(res => setTimeout(res, 900 + Math.random() * 600));
+            if (attempt === 0) break; // Rotate immediately to next less-loaded model!
+            continue;
+          }
+          if ([400, 404, 429, 500].includes(r.status)) break;
+          throw new Error(lastErr);
         }
-      );
-      const j = await r.json();
-      if (!r.ok) {
-        lastErr = j.error?.message || `HTTP ${r.status}`;
-        if ([404, 429, 500, 503].includes(r.status)) continue;
-        throw new Error(lastErr);
+        const cParts = j.candidates?.[0]?.content?.parts || [];
+        const txtPart = cParts.find(p => p.text && !p.thought) || cParts[cParts.length - 1];
+        let raw = (txtPart?.text || "").trim().replace(/^```(?:json)?\s*/i, "").replace(/\s*```$/, "");
+        document.getElementById("aiModelBadge").textContent = model;
+        return JSON.parse(raw);
+      } catch (e) {
+        lastErr = e.message || lastErr;
+        if (String(lastErr).includes("HTTP 403")) throw e;
       }
-      const cParts = j.candidates?.[0]?.content?.parts || [];
-      const txtPart = cParts.find(p => p.text && !p.thought) || cParts[cParts.length - 1];
-      let raw = (txtPart?.text || "").trim().replace(/^```(?:json)?\s*/i, "").replace(/\s*```$/, "");
-      document.getElementById("aiModelBadge").textContent = model;
-      return JSON.parse(raw);
-    } catch (e) {
-      lastErr = e.message || lastErr;
     }
   }
   throw new Error(lastErr);
 }
 
-// ==================== 1. AI STUDY ENGINE + MICRO-MATH + DIAGRAM CARD ==========
+// ==================== 1. AI STUDY ENGINE + DIAGRAM CARD ====================
 function setStudyMode(m, btn) {
   studyMode = m;
   document.querySelectorAll(".study-mode-btn").forEach(b => { b.className = "study-mode-btn btn-secondary text-xs py-2"; });
@@ -475,7 +575,6 @@ function handlePhotoSelect(input) {
     const img = new Image();
     img.onload = () => {
       loadedImgObj = img;
-      // High-res JPEG for Gemini Vision OCR
       const maxD = 1024, sc = Math.min(1, maxD / Math.max(img.width, img.height));
       const cv = document.createElement("canvas"); cv.width = img.width * sc; cv.height = img.height * sc;
       cv.getContext("2d").drawImage(img, 0, 0, cv.width, cv.height);
@@ -495,16 +594,28 @@ function rebuildWearableDiagram() {
   const cv = document.getElementById("diagramCanvas");
   const ctx = cv.getContext("2d");
   const invert = document.getElementById("invertDiagramChk").checked;
-  ctx.fillStyle = "#000000";
-  ctx.fillRect(0, 0, 240, 160);
-  // Fit cleanly inside 240x160 preserving aspect ratio
+  ctx.fillStyle = "#000000"; ctx.fillRect(0, 0, 240, 160);
   const sc = Math.min(240 / loadedImgObj.width, 160 / loadedImgObj.height);
   const dw = Math.round(loadedImgObj.width * sc), dh = Math.round(loadedImgObj.height * sc);
   const dx = Math.round((240 - dw) / 2), dy = Math.round((160 - dh) / 2);
-  ctx.filter = invert ? "invert(1) contrast(1.35) brightness(1.05)" : "contrast(1.15)";
-  ctx.drawImage(loadedImgObj, dx, dy, dw, dh);
-  ctx.filter = "none";
-  // Adaptive JPEG compression to keep payload crisp & <= 9.5KB base64 for ESP32 PSRAM!
+
+  // Feature-detect ctx.filter; fallback to getImageData inversion for older Safari/WebViews!
+  if (typeof ctx.filter === "string") {
+    ctx.filter = invert ? "invert(1) contrast(1.35) brightness(1.05)" : "contrast(1.15)";
+    ctx.drawImage(loadedImgObj, dx, dy, dw, dh);
+    ctx.filter = "none";
+  } else {
+    ctx.drawImage(loadedImgObj, dx, dy, dw, dh);
+    if (invert) {
+      const id = ctx.getImageData(0, 0, 240, 160), d = id.data;
+      for (let i = 0; i < d.length; i += 4) {
+        d[i]     = Math.min(255, Math.max(0, ((255 - d[i])     - 128) * 1.35 + 128));
+        d[i + 1] = Math.min(255, Math.max(0, ((255 - d[i + 1]) - 128) * 1.35 + 128));
+        d[i + 2] = Math.min(255, Math.max(0, ((255 - d[i + 2]) - 128) * 1.35 + 128));
+      }
+      ctx.putImageData(id, 0, 0);
+    }
+  }
   let q = 0.68, out = cv.toDataURL("image/jpeg", q).split(",")[1];
   while (out.length > 9600 && q > 0.32) { q -= 0.08; out = cv.toDataURL("image/jpeg", q).split(",")[1]; }
   diagramJpgB64 = out;
@@ -512,9 +623,9 @@ function rebuildWearableDiagram() {
 
 async function pushDiagramToWearable() {
   if (!diagramJpgB64) return toast("Snap or upload a diagram first");
-  const title = (document.getElementById("diagramTitle").value.trim() || "VISUAL DIAGRAM").slice(0, 22);
+  const title = sanitizeMathExpr(document.getElementById("diagramTitle").value.trim() || "VISUAL DIAGRAM", 22);
   try {
-    await fbPut("study_img", { updated: Math.floor(Date.now()/1000), title, b64: diagramJpgB64 });
+    await fbPutState("study_img", { updated: Math.floor(Date.now()/1000), title, b64: diagramJpgB64 });
     toast(`Diagram pushed (${Math.round(diagramJpgB64.length * 0.75 / 1024 * 10)/10} KB) to Wearable!`);
   } catch (e) { toast(e.message); }
 }
@@ -539,16 +650,25 @@ async function generateStudyDeck() {
       ? "Generate 6 to 8 high-yield Q&A flashcards. 'f' = Short crisp question (max 42 chars), 'b' = Concise answer (max 85 chars)."
       : "Generate 6 to 8 high-yield revision summary points. 'f' = Sub-heading (max 26 chars), 'b' = Core takeaway (max 85 chars).";
     const prompt = `You are a JEE/STEM study assistant formatting cards for a 240x240 smart wearable with a built-in Micro-Math renderer.
-MATH FORMAT RULES (VERY IMPORTANT):
-- Use clean LaTeX math tokens ONLY from this supported set: \\frac{a}{b}, \\sqrt{x}, ^2, ^{n}, _0, _{cm}, \\theta, \\omega, \\alpha, \\tau, \\pi, \\Delta, \\Sigma, \\mu, \\lambda, \\phi, \\eps, \\int, \\inf, \\pm, \\times, \\cdot, \\le, \\ge, \\ne, \\to, \\deg.
-- Do NOT wrap in $...$ signs, do NOT use raw Unicode Greek/math symbols, do NOT use \\left or \\right.
+MATH FORMAT RULES:
+- Use ONLY these tokens: \\frac{a}{b}, \\sqrt{x}, \\vec{r}, ^2, ^{n}, _0, _{cm}, \\theta, \\omega, \\alpha, \\tau, \\pi, \\Delta, \\Sigma, \\mu, \\lambda, \\phi, \\eps, \\int, \\infty, \\pm, \\times, \\cdot, \\le, \\ge, \\ne, \\to, \\deg.
+- Write sin, cos, tan, log, ln WITHOUT leading backslash. Do NOT wrap in $...$ or use Unicode math symbols.
 - Use ';' to separate two short equations on separate lines.
-- Example good equation: "K_{rot} = \\frac{1}{2} I \\omega^2 ; v = \\sqrt{2gh}"
 ${styleRule}
 Return strict JSON: { "topic": "Short Topic (max 20 chars)", "cards": [ { "f": "...", "b": "..." } ] }.
 User input: ${txt || "Extract key formulas/concepts from the attached textbook/notes photo."}`;
     const res = await callGeminiJSON(prompt, photoB64);
-    studyDeck = { mode: studyMode, topic: (res.topic || "Study Deck").slice(0,22), updated: Math.floor(Date.now()/1000), count: res.cards.length, cards: res.cards.slice(0,8) };
+    const cleaned = (res.cards || []).slice(0, 8).map(c => ({
+      f: sanitizeMathExpr(c.f, 44),
+      b: sanitizeMathExpr(c.b, 98)
+    }));
+    studyDeck = {
+      mode: studyMode,
+      topic: sanitizeMathExpr(res.topic || "Study Deck", 22),
+      updated: Math.floor(Date.now()/1000),
+      count: cleaned.length,
+      cards: cleaned
+    };
     renderStudyCards();
     toast("Generated " + studyDeck.cards.length + " Math Cards — tap Sync!");
   } catch (e) { toast(e.message); }
@@ -559,26 +679,31 @@ function renderStudyCards() {
   document.getElementById("deckHeader").textContent = `${studyDeck.mode} // ${studyDeck.topic.toUpperCase()} (${studyDeck.cards.length})`;
   const el = document.getElementById("cardsList");
   if (!studyDeck.cards.length) { el.innerHTML = '<div class="text-xs text-zinc-500 py-6 text-center">No cards loaded.</div>'; return; }
-  el.innerHTML = studyDeck.cards.map((c, i) => `
+  el.innerHTML = studyDeck.cards.map((c, i) => {
+    const bx = srsBoxes[i];
+    const srsTag = (bx !== undefined) ? `<span class="text-[10px] font-mono px-1.5 py-0.5 rounded bg-zinc-800 text-zinc-300">SRS B${bx}</span>` : "";
+    return `
     <div class="p-3 rounded-lg bg-bg border border-border">
-      <div class="flex items-center justify-between">
+      <div class="flex items-center justify-between gap-2">
         <span class="text-xs font-semibold text-zinc-100">${i+1}. ${renderMathHtml(c.f)}</span>
-        <button onclick="studyDeck.cards.splice(${i},1);studyDeck.count=studyDeck.cards.length;renderStudyCards()" class="text-[11px] text-zinc-500 hover:text-red-400">✕</button>
+        <div class="flex items-center gap-2">${srsTag}<button onclick="studyDeck.cards.splice(${i},1);studyDeck.count=studyDeck.cards.length;renderStudyCards()" class="text-[11px] text-zinc-500 hover:text-red-400">✕</button></div>
       </div>
       <div class="text-sm font-mono text-emerald-300/90 mt-1.5 leading-relaxed">${renderMathHtml(c.b)}</div>
-    </div>`).join("");
+    </div>`;
+  }).join("");
 }
 
 async function pushStudyToWearable() {
   if (!studyDeck.cards.length) return toast("Generate a deck first");
   try {
     studyDeck.updated = Math.floor(Date.now()/1000);
-    await fbPut("study", studyDeck);
+    studyDeck.cards = studyDeck.cards.map(c => ({ f: sanitizeMathExpr(c.f, 44), b: sanitizeMathExpr(c.b, 98) }));
+    await fbPutState("study", studyDeck);
     toast("Math Deck synced to NEXUS ONE!");
   } catch (e) { toast(e.message); }
 }
 
-// ==================== 2. FOCUS & PRODUCTIVITY ====================
+// ==================== 2. FOCUS (B12: DEVICE IS SOURCE OF TRUTH!) ====================
 function selectFocus(w, b, lbl, btn) {
   clearInterval(focusTimer); focusTimer = null;
   focusWork = w; focusBreak = b; focusLabel = lbl; focusRem = w * 60;
@@ -596,20 +721,16 @@ async function toggleFocusTimer() {
   if (focusTimer) {
     clearInterval(focusTimer); focusTimer = null;
     document.getElementById("focusStatus").textContent = "PAUSED";
-    fbPatch("focus", { state: "PAUSE", cmd_id: Date.now() }).catch(()=>{});
+    fbPatchState("focus", { state: "PAUSE", cmd_id: Date.now() }).catch(()=>{});
   } else {
-    const isFresh = (focusRem === focusWork * 60);
-    if (isFresh) { focusStats.started++; renderStats(); }
     document.getElementById("focusStatus").textContent = "SYNCED & RUNNING ON WEARABLE";
-    fbPatch("focus", { technique: focusLabel, work_min: focusWork, break_min: focusBreak, state: "RUN", started: focusStats.started, cmd_id: Date.now() }).catch(()=>{});
-    focusTimer = setInterval(async () => {
+    // B12: PWA sends only command/technique; wearable owns today_min & sessions!
+    fbPatchState("focus", { technique: focusLabel, work_min: focusWork, break_min: focusBreak, state: "RUN", cmd_id: Date.now() }).catch(()=>{});
+    focusTimer = setInterval(() => {
       if (focusRem > 0) { focusRem--; updateFocusUI(); }
       else {
         clearInterval(focusTimer); focusTimer = null;
-        focusStats.today_min += focusWork; focusStats.sessions++;
-        renderStats();
-        await fbPatch("focus", { state: "IDLE", today_min: focusStats.today_min, sessions: focusStats.sessions, started: Math.max(focusStats.started, focusStats.sessions) }).catch(()=>{});
-        toast("Session complete! Logged to analytics.");
+        document.getElementById("focusStatus").textContent = "COMPLETE — WEARABLE LOGGING";
         focusRem = focusBreak * 60; updateFocusUI();
       }
     }, 1000);
@@ -619,14 +740,8 @@ async function toggleFocusTimer() {
 function resetFocusTimer() {
   clearInterval(focusTimer); focusTimer = null; focusRem = focusWork * 60;
   document.getElementById("focusStatus").textContent = "RESET";
-  fbPatch("focus", { state: "IDLE", work_min: focusWork, cmd_id: Date.now() }).catch(()=>{});
+  fbPatchState("focus", { state: "IDLE", work_min: focusWork, cmd_id: Date.now() }).catch(()=>{});
   updateFocusUI();
-}
-function renderStats() {
-  document.getElementById("statMins").textContent = focusStats.today_min + "m";
-  document.getElementById("statSess").textContent = focusStats.sessions;
-  const denom = Math.max(focusStats.started, focusStats.sessions);
-  document.getElementById("statStreak").textContent = denom > 0 ? Math.min(100, Math.round(100 * focusStats.sessions / denom)) + "%" : "--";
 }
 async function generateFocusPlan() {
   const inp = document.getElementById("planInput").value.trim();
@@ -642,7 +757,7 @@ async function generateFocusPlan() {
   } catch (e) { toast(e.message); }
 }
 
-// ==================== 3. AI ECO-IR AUTOMATION ====================
+// ==================== 3. AI ECO-IR (DETERMINISTIC PHYSICS SAVINGS!) ====================
 function setBrand(br, btn) {
   ecoBrand = br;
   document.querySelectorAll(".brand-btn").forEach(b => b.className = "brand-btn btn-secondary text-xs py-1.5");
@@ -655,31 +770,35 @@ async function generateEcoSchedule() {
   try {
     const nowStr = new Date().toLocaleTimeString("en-GB", { hour:"2-digit", minute:"2-digit", hour12:false });
     const res = await callGeminiJSON(`Convert this AC automation request into a JSON IR schedule for an ESP32 wearable. Current IST time is ${nowStr}.
-Allowed actions ONLY: "ON_24", "ECO_26", "OFF".
-Estimate monthly kWh saved (realistic 15-45 kWh) and INR saved (kWh * 9).
-Return strict JSON: { "summary": "Short 1-line summary", "kwh_saved": 28, "inr_saved": 252, "steps": [ { "time": "HH:MM", "action": "ON_24" } ] }.
+Allowed actions ONLY: "ON_24", "ECO_26", "OFF". Use 24-hour "HH:MM" times.
+Return strict JSON: { "summary": "Short 1-line summary", "steps": [ { "time": "HH:MM", "action": "ON_24" } ] }.
 Request: ${p}`);
+    const steps = (res.steps || []).slice(0, 4).map(s => ({
+      time: String(s.time || "23:30").slice(0, 5),
+      action: ["ON_24","ECO_26","OFF"].includes(String(s.action).toUpperCase()) ? String(s.action).toUpperCase() : "ECO_26",
+      done: false
+    }));
+    const est = computeDeterministicEcoSavings(steps, 9); // Deterministic physics formula!
     ecoData = {
-      brand: ecoBrand, active: true, summary: res.summary || "Eco Schedule",
-      kwh_saved: res.kwh_saved || 24, inr_saved: res.inr_saved || 216,
-      instant_cmd: "", cmd_id: Date.now(),
-      steps: (res.steps || []).slice(0,4).map(s => ({ time: s.time, action: s.action, done: false }))
+      brand: ecoBrand, active: true, summary: sanitizeMathExpr(res.summary || "Daily Eco Schedule", 40),
+      kwh_saved: est.kwh, inr_saved: est.inr,
+      instant_cmd: "", cmd_id: Date.now(), steps
     };
-    await fbPut("eco_ir", ecoData);
+    await fbPutState("eco_ir", ecoData);
     renderEcoUI();
-    toast("Eco-IR schedule deployed to NEXUS ONE!");
+    toast(`Eco-IR deployed! Physics Est: ~${est.kwh} kWh/mo`);
   } catch (e) { toast(e.message); }
   btn.textContent = "Parse with AI & Deploy to Wearable"; btn.disabled = false;
 }
 async function sendInstantIr(cmd) {
   try {
-    await fbPatch("eco_ir", { brand: ecoBrand, instant_cmd: cmd, cmd_id: Date.now() });
+    await fbPatchState("eco_ir", { brand: ecoBrand, instant_cmd: cmd, cmd_id: Date.now() });
     toast(`Queued ${ecoBrand} ${cmd} -> Wearable!`);
   } catch (e) { toast(e.message); }
 }
 function renderEcoUI() {
-  document.getElementById("ecoHeader").textContent = ecoData.active ? "TIMELINE (ARMED ON WEARABLE)" : "TIMELINE (PAUSED)";
-  document.getElementById("ecoImpact").textContent = `Est. ~${ecoData.kwh_saved} kWh (Rs.${ecoData.inr_saved}/mo)`;
+  document.getElementById("ecoHeader").textContent = ecoData.active ? "DAILY TIMELINE (ARMED)" : "DAILY TIMELINE (PAUSED)";
+  document.getElementById("ecoImpact").textContent = `Physics Est: ~${ecoData.kwh_saved || 0} kWh (Rs.${ecoData.inr_saved || 0}/mo)`;
   const el = document.getElementById("ecoTimeline");
   if (!ecoData.steps?.length) { el.innerHTML = '<div class="text-zinc-500 text-center py-4">No schedule deployed yet.</div>'; return; }
   el.innerHTML = ecoData.steps.map(s => `
@@ -689,49 +808,82 @@ function renderEcoUI() {
     </div>`).join("");
 }
 
-// ==================== 4. LIVE SAFETY & TELEMETRY POLL ====================
+// ==================== 4. LIVE STATE RENDER + SSE STREAM (B13) ====================
 async function toggleTether() {
   tetherOn = !tetherOn;
   document.getElementById("tetherBtn").textContent = tetherOn ? "ACTIVE" : "OFF";
-  await fbPatch("safety", { ble_tether: tetherOn }).catch(()=>{});
+  await fbPatchState("safety", { ble_tether: tetherOn }).catch(()=>{});
   toast("BLE Tether Flag: " + (tetherOn ? "ARMED" : "OFF"));
 }
 async function clearSos() {
-  await fbPatch("safety", { sos_active: false, sos_msg: "Acknowledged" }).catch(()=>{});
+  await fbPatchState("safety", { sos_active: false, sos_msg: "Acknowledged" }).catch(()=>{});
   document.getElementById("sosBanner").classList.add("hidden");
   toast("SOS cleared");
 }
+
+function applyFullSnapshot(root) {
+  if (!root) return;
+  const state = root.state || {};
+  const pres  = root.presence || {};
+
+  // Schema handshake check
+  const warn = document.getElementById("schemaWarn");
+  if (pres.schema_ver && pres.schema_ver !== PWA_SCHEMA_VER) {
+    warn.textContent = `Schema mismatch: Wearable v${pres.schema_ver} vs PWA v${PWA_SCHEMA_VER} — update firmware/app.`;
+    warn.classList.remove("hidden");
+  } else warn.classList.add("hidden");
+  if (pres.fw_ver) document.getElementById("fwVerTag").textContent = `Knight_OS v${pres.fw_ver}`;
+
+  if (state.study?.cards && !studyDeck.cards.length) { studyDeck = state.study; renderStudyCards(); }
+  if (Array.isArray(state.study?.srs)) { srsBoxes = state.study.srs; renderStudyCards(); }
+  if (state.focus) {
+    document.getElementById("statMins").textContent  = (state.focus.today_min || 0) + "m";
+    document.getElementById("statSess").textContent  = (state.focus.sessions  || 0);
+    document.getElementById("statState").textContent = state.focus.state || "IDLE";
+  }
+  if (state.eco_ir?.steps) { ecoData = state.eco_ir; renderEcoUI(); }
+  if (state.safety) {
+    const sf = state.safety;
+    document.getElementById("deauthVal").textContent = (sf.deauth_alerts || 0) + " Events";
+    tetherOn = !!sf.ble_tether;
+    document.getElementById("tetherBtn").textContent = tetherOn ? "ACTIVE" : "OFF";
+    const sos = !!sf.sos_active;
+    document.getElementById("sosBanner").classList.toggle("hidden", !sos);
+    document.getElementById("sosBannerMeta").textContent = sf.sos_time ? ("Triggered at " + sf.sos_time) : "Active on wearable";
+    const sv = document.getElementById("sosStateVal");
+    sv.textContent = sos ? "SOS ACTIVE!" : "ALL CLEAR";
+    sv.className = "font-mono text-sm font-semibold mt-1 " + (sos ? "text-red-400" : "text-emerald-400");
+  }
+  const online = !!pres.online;
+  document.getElementById("devOnlineTag").textContent = online ? (pres.batt_pct >= 0 ? `ONLINE · ${pres.batt_pct}%` : "WEARABLE ONLINE") : "STANDBY";
+  if (pres.last_seen) {
+    const dt = new Date(pres.last_seen).toLocaleTimeString();
+    document.getElementById("lastSeenLine").innerHTML = `<span class="text-zinc-200 font-medium">Last Seen:</span> ${esc(dt)} (${online ? "Online" : "Sleep"})`;
+  }
+}
+
 async function pollCloudState() {
   if (!cfg.deviceKey) { document.getElementById("fbText").textContent = "SET KEY"; return; }
   try {
-    const [st, fc, sf, ec] = await Promise.all([
-      fbGet("study"), fbGet("focus"), fbGet("safety"), fbGet("eco_ir")
-    ]);
-    if (st && st.cards && !studyDeck.cards.length) { studyDeck = st; renderStudyCards(); }
-    if (fc) {
-      focusStats.today_min = Math.max(focusStats.today_min, fc.today_min || 0);
-      focusStats.sessions  = Math.max(focusStats.sessions,  fc.sessions  || 0);
-      focusStats.started   = Math.max(focusStats.started,   fc.started   || 0);
-      renderStats();
-    }
-    if (ec && ec.steps) { ecoData = ec; renderEcoUI(); } // Always reflects live [DONE] & [ARMED/PAUSED]!
-    if (sf) {
-      document.getElementById("deauthVal").textContent = (sf.deauth_alerts || 0) + " Alerts";
-      tetherOn = !!sf.ble_tether;
-      document.getElementById("tetherBtn").textContent = tetherOn ? "ACTIVE" : "OFF";
-      const sos = !!sf.sos_active;
-      document.getElementById("sosBanner").classList.toggle("hidden", !sos);
-      document.getElementById("sosBannerMeta").textContent = sf.sos_time ? ("Triggered at " + sf.sos_time) : "Active on wearable";
-      const sv = document.getElementById("sosStateVal");
-      sv.textContent = sos ? "SOS ACTIVE!" : "ALL CLEAR";
-      sv.className = "font-mono text-sm font-semibold mt-1 " + (sos ? "text-red-400" : "text-emerald-400");
-      document.getElementById("devOnlineTag").textContent = sf.device_online ? "WEARABLE ONLINE" : "STANDBY";
-    }
+    const root = await fbGetRaw("");
+    applyFullSnapshot(root);
   } catch { setFbBadge(false); }
 }
 
+function connectLiveStream() {
+  if (sseSource) { sseSource.close(); sseSource = null; sseAlive = false; }
+  if (!cfg.deviceKey || typeof EventSource === "undefined") return;
+  try {
+    sseSource = new EventSource(fbRoot(""));
+    sseSource.addEventListener("put", () => { sseAlive = true; setFbBadge(true); pollCloudState(); });
+    sseSource.addEventListener("patch", () => { sseAlive = true; setFbBadge(true); pollCloudState(); });
+    sseSource.onerror = () => { sseAlive = false; setFbBadge(false); };
+  } catch { sseAlive = false; }
+}
+
+connectLiveStream();
 pollCloudState();
-setInterval(pollCloudState, 5000);
+setInterval(() => { if (!sseAlive) pollCloudState(); }, 15000);
 </script>
 </body>
 </html>
