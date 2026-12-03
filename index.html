@@ -488,48 +488,54 @@ async function callGeminiJSON(promptText, base64Img = null) {
     : GEMINI_MODELS;
 
   const badge = document.getElementById("aiModelBadge");
-  let lastErr = "Models busy — try again in a moment";
+  let lastErr = "Models busy — retry in a few seconds";
 
   for (const model of models) {
     if (badge) badge.textContent = "calling " + model + "...";
-    const ctrl = new AbortController();
-    const tid = setTimeout(() => ctrl.abort(), 12000);
-    try {
-      const r = await fetch(
-        `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`,
-        {
-          method: "POST",
-          headers: { "Content-Type": "application/json", "x-goog-api-key": cfg.geminiKey },
-          signal: ctrl.signal,
-          body: JSON.stringify({
-            contents: [{ parts }],
-            generationConfig: { responseMimeType: "application/json" }
-          })
+    // Try with minimal thinking first (fast ~2s), fallback without thinkingConfig if 400
+    for (const useMinThink of [true, false]) {
+      const ctrl = new AbortController();
+      const tid = setTimeout(() => ctrl.abort(), 25000);
+      try {
+        const genCfg = useMinThink
+          ? { responseMimeType: "application/json", thinkingConfig: { thinkingLevel: "minimal" } }
+          : { responseMimeType: "application/json" };
+        const r = await fetch(
+          `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${encodeURIComponent(cfg.geminiKey)}`,
+          {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            signal: ctrl.signal,
+            body: JSON.stringify({ contents: [{ parts }], generationConfig: genCfg })
+          }
+        );
+        clearTimeout(tid);
+        const j = await r.json().catch(() => ({}));
+        if (!r.ok) {
+          lastErr = `HTTP ${r.status} (${model}): ${j.error?.message || "Unavailable"}`;
+          if (r.status === 400 && useMinThink) continue; // Retry same model without thinkingConfig
+          if (r.status === 403) throw new Error(lastErr);
+          break; // Try next model on 404/429/500/503
         }
-      );
-      clearTimeout(tid);
-      const j = await r.json().catch(() => ({}));
-      if (!r.ok) {
-        lastErr = `HTTP ${r.status} (${model}): ${j.error?.message || "Unavailable"}`;
-        if (r.status === 403) throw new Error("HTTP 403: Account/Key blocked (check Google age verification)");
-        continue;
+        const cParts = j.candidates?.[0]?.content?.parts || [];
+        const txtPart = cParts.find(p => p.text && !p.thought) || cParts[cParts.length - 1];
+        let raw = (txtPart?.text || "").trim().replace(/^```(?:json)?\s*/i, "").replace(/\s*```$/, "");
+        localStorage.setItem("nx_fast_model", model);
+        if (badge) badge.textContent = model;
+        return JSON.parse(raw);
+      } catch (e) {
+        clearTimeout(tid);
+        if (e.name === "AbortError") { lastErr = `Timeout (25s) on ${model}`; break; }
+        lastErr = e.message || lastErr;
+        if (String(lastErr).includes("HTTP 403")) throw e;
+        break;
       }
-      const cParts = j.candidates?.[0]?.content?.parts || [];
-      const txtPart = cParts.find(p => p.text && !p.thought) || cParts[cParts.length - 1];
-      let raw = (txtPart?.text || "").trim().replace(/^```(?:json)?\s*/i, "").replace(/\s*```$/, "");
-      localStorage.setItem("nx_fast_model", model);
-      if (badge) badge.textContent = model;
-      return JSON.parse(raw);
-    } catch (e) {
-      clearTimeout(tid);
-      if (e.name === "AbortError") { lastErr = `Timeout (12s) on ${model}`; continue; }
-      lastErr = e.message || lastErr;
-      if (String(lastErr).includes("HTTP 403")) throw e;
     }
   }
-  if (badge) badge.textContent = "failed — retry";
+  if (badge) badge.textContent = "err — check toast";
   throw new Error(lastErr);
 }
+  
 
 // ==================== 1. AI STUDY ENGINE + DIAGRAM CARD ====================
 function setStudyMode(m, btn) {
