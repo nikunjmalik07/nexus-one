@@ -64,7 +64,6 @@
     </div>
   </header>
 
-  <!-- Schema Mismatch Notice -->
   <div id="schemaWarn" class="hidden bg-amber-950/80 border-b border-amber-800 px-4 py-2 text-center text-xs font-mono text-amber-200"></div>
 
   <!-- Live SOS Banner -->
@@ -83,7 +82,7 @@
 
   <main class="max-w-xl mx-auto px-4 pt-5 space-y-4">
 
-    <!-- ==================== TAB 1 : AI STUDY ENGINE ==================== -->
+    <!-- ==================== TAB 1 : AI STUDY ENGINE (UP TO 16 CARDS) ==================== -->
     <section id="tab-study" class="tab-pane active space-y-4">
       <div class="card p-4 space-y-3.5">
         <div class="flex items-center justify-between">
@@ -95,6 +94,16 @@
           <button onclick="setStudyMode('FORMULAS', this)" class="study-mode-btn pill-active text-xs py-2 rounded-lg border border-border">Formulas</button>
           <button onclick="setStudyMode('FLASHCARDS', this)" class="study-mode-btn btn-secondary text-xs py-2">Flashcards</button>
           <button onclick="setStudyMode('SUMMARY', this)" class="study-mode-btn btn-secondary text-xs py-2">Summaries</button>
+        </div>
+
+        <!-- Batch Size Selector: 6 / 10 / 15 Cards -->
+        <div class="flex items-center justify-between gap-2 pt-0.5">
+          <span class="text-[11px] font-mono text-zinc-400">BATCH SIZE (MAX 16):</span>
+          <div class="grid grid-cols-3 gap-1.5 w-48">
+            <button onclick="setBatchCount(6, this)" class="batch-cnt-btn pill-active text-[11px] py-1 rounded-md border border-border">6 Cards</button>
+            <button onclick="setBatchCount(10, this)" class="batch-cnt-btn btn-secondary text-[11px] py-1">10 Cards</button>
+            <button onclick="setBatchCount(15, this)" class="batch-cnt-btn btn-secondary text-[11px] py-1">15 Cards</button>
+          </div>
         </div>
 
         <textarea id="studyPrompt" rows="3" class="input-clean w-full p-3 text-sm" placeholder="Type a topic (e.g. 'JEE Rotational Motion') or snap a textbook page / diagram..."></textarea>
@@ -127,18 +136,19 @@
         </div>
 
         <div class="grid grid-cols-2 gap-2">
-          <button id="genStudyBtn" onclick="generateStudyDeck()" class="btn-primary py-2.5 text-xs">Generate Math Deck</button>
-          <button id="pushStudyBtn" onclick="pushStudyToWearable()" class="btn-secondary py-2.5 text-xs">Sync Deck to Wearable</button>
+          <button id="genStudyBtn" onclick="generateStudyDeck(false)" class="btn-primary py-2.5 text-xs">Generate New Deck</button>
+          <button id="appendStudyBtn" onclick="generateStudyDeck(true)" class="btn-secondary py-2.5 text-xs text-emerald-400 border-emerald-800/60">+ Append Cards</button>
         </div>
+        <button id="pushStudyBtn" onclick="pushStudyToWearable()" class="btn-secondary w-full py-2.5 text-xs">Sync Deck to Wearable (0/16)</button>
       </div>
 
       <div class="card p-4 space-y-2.5">
         <div class="flex items-center justify-between">
-          <div class="text-xs font-mono text-zinc-400" id="deckHeader">ACTIVE WEARABLE DECK (0 CARDS)</div>
-          <span class="text-[11px] font-mono text-zinc-500">Micro-Math + SRS</span>
+          <div class="text-xs font-mono text-zinc-400" id="deckHeader">ACTIVE WEARABLE DECK (0/16 CARDS)</div>
+          <button onclick="studyDeck.cards=[];studyDeck.count=0;renderStudyCards()" class="text-[11px] font-mono text-zinc-500 hover:text-red-400">Clear All</button>
         </div>
         <div id="cardsList" class="space-y-2">
-          <div class="text-xs text-zinc-500 py-6 text-center">No cards yet. Generate from a topic or textbook photo above.</div>
+          <div class="text-xs text-zinc-500 py-6 text-center">No cards yet. Generate or append from a topic or photo above.</div>
         </div>
       </div>
     </section>
@@ -242,7 +252,124 @@
       </div>
     </section>
 
-    <!-- ==================== TAB 4 : SAFETY & TELEMETRY ==================== -->
+    <!-- ==================== TAB 4 : CUSTOM DIGITAL ID CARD STUDIO ==================== -->
+    <section id="tab-idcard" class="tab-pane space-y-4">
+      <div class="card p-4 space-y-3.5">
+        <div class="flex items-center justify-between">
+          <div>
+            <h2 class="text-sm font-semibold">AI Digital ID Card Studio</h2>
+            <div class="text-[11px] text-zinc-500 font-mono">Offline NVS + B2 Giant QR Fast-Scan</div>
+          </div>
+          <span id="idVisionBadge" class="text-[11px] font-mono text-emerald-400">AI OCR + CROP</span>
+        </div>
+
+        <!-- 1-Tap Competition & Campus Presets -->
+        <div>
+          <div class="text-[11px] font-mono text-zinc-400 mb-1.5">1-TAP PRESETS (PW IOI NIC 2.0 SAFE):</div>
+          <div class="grid grid-cols-2 gap-1.5">
+            <button onclick="applyIdPreset('PW_IOI')" class="btn-secondary py-2 px-2.5 text-xs text-left border-emerald-800/60">
+              <div class="font-semibold text-emerald-300">PW IOI / NIC 2.0</div>
+              <div class="text-[10px] text-zinc-400 font-mono">Stage-2 Innovator ID</div>
+            </button>
+            <button onclick="applyIdPreset('ALLEN')" class="btn-secondary py-2 px-2.5 text-xs text-left">
+              <div class="font-semibold text-zinc-200">ALLEN (2461532944)</div>
+              <div class="text-[10px] text-zinc-400 font-mono">Kota / Nurture Phase-VIII</div>
+            </button>
+            <button onclick="applyIdPreset('HOSTEL')" class="btn-secondary py-2 px-2.5 text-xs text-left">
+              <div class="font-semibold text-zinc-200">Hostel Resident ID</div>
+              <div class="text-[10px] text-zinc-400 font-mono">Campus Boarder Pass</div>
+            </button>
+            <button onclick="applyIdPreset('MIT')" class="btn-secondary py-2 px-2.5 text-xs text-left">
+              <div class="font-semibold text-zinc-200">MIT Maker Portfolio</div>
+              <div class="text-[10px] text-zinc-400 font-mono">Hardware Architect Pass</div>
+            </button>
+          </div>
+        </div>
+
+        <!-- AI Vision Full ID Card Scanner -->
+        <div class="p-3 rounded-lg bg-bg border border-border space-y-2.5">
+          <div class="text-[11px] font-mono text-zinc-300">AI VISION SCANNER (SNAP ANY PHYSICAL ID CARD)</div>
+          <div class="text-[11px] text-zinc-500">Extracts all text, QR/Barcode number, banner color & auto-crops your 68×86 face portrait.</div>
+          <div class="flex gap-2">
+            <label class="btn-primary flex-1 py-2 px-3 text-xs flex items-center justify-center gap-2 cursor-pointer">
+              <span id="scanIdBtnLbl">Snap Physical ID Card (AI Extract)</span>
+              <input id="idScanInput" type="file" accept="image/*" capture="environment" class="hidden" onchange="scanPhysicalIdWithAI(this)" />
+            </label>
+          </div>
+        </div>
+
+        <!-- Portrait Preview (68x86 JPEG) + Banner Color -->
+        <div class="p-3 rounded-lg bg-bg border border-border flex items-center gap-3.5">
+          <canvas id="idPortraitCanvas" width="68" height="86" class="rounded border border-zinc-700 w-[68px] h-[86px] bg-zinc-900 shrink-0"></canvas>
+          <div class="flex-1 space-y-2">
+            <div class="text-xs font-medium text-zinc-200">Wearable Portrait (68×86 JPEG)</div>
+            <div class="flex flex-wrap gap-1.5">
+              <label class="btn-secondary px-2.5 py-1.5 text-[11px] cursor-pointer">
+                Upload Portrait
+                <input type="file" accept="image/*" class="hidden" onchange="handleManualPortrait(this)" />
+              </label>
+              <button onclick="clearIdPortrait()" class="btn-secondary px-2.5 py-1.5 text-[11px] text-zinc-400">Use Vector Avatar</button>
+            </div>
+            <div class="flex items-center gap-2 pt-0.5">
+              <span class="text-[11px] text-zinc-400">Banner Color:</span>
+              <input id="idColorHex" type="color" value="#1e3a8a" class="w-7 h-6 rounded bg-transparent border-0 cursor-pointer" />
+            </div>
+          </div>
+        </div>
+
+        <!-- Editable ID Card Fields -->
+        <div class="grid grid-cols-2 gap-2">
+          <div>
+            <label class="block text-[11px] text-zinc-400 mb-1">Badge (max 6 ch)</label>
+            <input id="idInst" maxlength="8" class="input-clean w-full px-2.5 py-1.5 text-xs font-mono" value="PW IOI" />
+          </div>
+          <div>
+            <label class="block text-[11px] text-zinc-400 mb-1">Session Year</label>
+            <input id="idYear" maxlength="8" class="input-clean w-full px-2.5 py-1.5 text-xs font-mono" value="2026-27" />
+          </div>
+          <div class="col-span-2">
+            <label class="block text-[11px] text-zinc-400 mb-1">Course / Program Line</label>
+            <input id="idCourse" maxlength="26" class="input-clean w-full px-2.5 py-1.5 text-xs font-mono" value="NIC 2.0 // AI WEARABLE" />
+          </div>
+          <div class="col-span-2">
+            <label class="block text-[11px] text-zinc-400 mb-1">Batch / Phase Line</label>
+            <input id="idBatch" maxlength="26" class="input-clean w-full px-2.5 py-1.5 text-xs font-mono" value="STAGE-2 PROTOTYPE [SOLO]" />
+          </div>
+          <div>
+            <label class="block text-[11px] text-zinc-400 mb-1">Full Name</label>
+            <input id="idName" maxlength="22" class="input-clean w-full px-2.5 py-1.5 text-xs font-mono" value="NIKUNJ MALIK" />
+          </div>
+          <div>
+            <label class="block text-[11px] text-zinc-400 mb-1">QR & Barcode ID No.</label>
+            <input id="idFormNo" maxlength="16" class="input-clean w-full px-2.5 py-1.5 text-xs font-mono" value="NIC2-246153" />
+          </div>
+          <div>
+            <label class="block text-[11px] text-zinc-400 mb-1">Roll / Location Code</label>
+            <input id="idRoll" maxlength="26" class="input-clean w-full px-2.5 py-1.5 text-xs font-mono" value="CLASS 11 // PANIPAT, IN" />
+          </div>
+          <div>
+            <label class="block text-[11px] text-zinc-400 mb-1">Corner Tag</label>
+            <input id="idTag" maxlength="10" class="input-clean w-full px-2.5 py-1.5 text-xs font-mono" value="NIC:2.0" />
+          </div>
+          <div class="col-span-2">
+            <label class="block text-[11px] text-zinc-400 mb-1">Parent / Blood Group / Role Line</label>
+            <input id="idMeta" maxlength="26" class="input-clean w-full px-2.5 py-1.5 text-xs font-mono" value="S/o BIJENDER MALIK [O+]" />
+          </div>
+          <div>
+            <label class="block text-[11px] text-zinc-400 mb-1">Campus Footer</label>
+            <input id="idCampus" maxlength="22" class="input-clean w-full px-2.5 py-1.5 text-xs font-mono" value="PW IOI // BENGALURU" />
+          </div>
+          <div>
+            <label class="block text-[11px] text-zinc-400 mb-1">Footer Subcode</label>
+            <input id="idSubCode" maxlength="14" class="input-clean w-full px-2.5 py-1.5 text-xs font-mono" value="KNIGHT_OS v8.0" />
+          </div>
+        </div>
+
+        <button onclick="pushIdCardToWearable()" class="btn-primary w-full py-2.5 text-xs">Sync Custom ID Card to Wearable (NVS)</button>
+      </div>
+    </section>
+
+    <!-- ==================== TAB 5 : SAFETY & TELEMETRY ==================== -->
     <section id="tab-safety" class="tab-pane space-y-4">
       <div class="card p-4 space-y-3">
         <div class="flex items-center justify-between">
@@ -279,20 +406,23 @@
     </section>
   </main>
 
-  <!-- Bottom Navigation -->
+  <!-- Bottom Navigation (5 Tabs) -->
   <nav class="fixed bottom-0 inset-x-0 z-30 bg-bg/95 backdrop-blur border-t border-border">
-    <div class="max-w-xl mx-auto grid grid-cols-4 h-16">
+    <div class="max-w-xl mx-auto grid grid-cols-5 h-16">
       <button onclick="switchTab('study', this)" class="nav-btn flex flex-col items-center justify-center gap-1 text-white">
-        <span class="text-xs font-medium">Study AI</span>
+        <span class="text-[11px] font-medium">Study AI</span>
       </button>
       <button onclick="switchTab('focus', this)" class="nav-btn flex flex-col items-center justify-center gap-1 text-zinc-500">
-        <span class="text-xs font-medium">Focus</span>
+        <span class="text-[11px] font-medium">Focus</span>
       </button>
       <button onclick="switchTab('eco', this)" class="nav-btn flex flex-col items-center justify-center gap-1 text-zinc-500">
-        <span class="text-xs font-medium">Eco-IR</span>
+        <span class="text-[11px] font-medium">Eco-IR</span>
+      </button>
+      <button onclick="switchTab('idcard', this)" class="nav-btn flex flex-col items-center justify-center gap-1 text-zinc-500">
+        <span class="text-[11px] font-medium">ID Studio</span>
       </button>
       <button onclick="switchTab('safety', this)" class="nav-btn flex flex-col items-center justify-center gap-1 text-zinc-500">
-        <span class="text-xs font-medium">Safety</span>
+        <span class="text-[11px] font-medium">Safety</span>
       </button>
     </div>
   </nav>
@@ -327,9 +457,10 @@
 
 <script>
 const PWA_SCHEMA_VER = 2;
+const MAX_DECK_CARDS = 16;
 const DEFAULT_FB = "https://nexus-one-ai-f957e-default-rtdb.asia-southeast1.firebasedatabase.app";
-// Strictly fast 2-model fallback: gemini-4-hydrogen + gemini-3.6-flash
 const GEMINI_MODELS = ["gemini-4-hydrogen", "gemini-3.6-flash", "gemini-3.5-flash-lite"];
+const VISION_ID_MODELS = ["gemini-4-hydrogen", "gemini-3.6-pro", "gemini-3.6-flash", "gemini-3.5-flash-lite"];
 
 let cfg = {
   geminiKey: localStorage.getItem("nx_gemini") || "",
@@ -338,14 +469,30 @@ let cfg = {
 };
 
 let sseSource = null, sseAlive = false;
-let studyMode = "FORMULAS", studyDeck = { mode:"FORMULAS", topic:"", cards:[] }, srsBoxes = [];
+let studyMode = "FORMULAS", batchCount = 6, studyDeck = { mode:"FORMULAS", topic:"", cards:[] }, srsBoxes = [];
 let photoB64 = null, loadedImgObj = null, diagramJpgB64 = null;
 let ecoBrand = "VOLTAS", ecoData = { brand:"VOLTAS", active:false, kwh_saved:0, inr_saved:0, steps:[] };
 let focusWork = 52, focusBreak = 17, focusLabel = "52/17 Deep Work", focusRem = 52*60, focusTimer = null;
 let tetherOn = false;
+let idPhotoB64 = "", idCardDirty = false;
 
 function esc(str) {
   return String(str ?? "").replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;");
+}
+
+function hexToRgb565(hex) {
+  const m = /^#?([0-9a-f]{6})$/i.exec(String(hex || "").trim());
+  if (!m) return 0x192A;
+  const n = parseInt(m[1], 16);
+  const r = (n >> 16) & 255, g = (n >> 8) & 255, b = n & 255;
+  return ((r >> 3) << 11) | ((g >> 2) << 5) | (b >> 3);
+}
+function rgb565ToHex(c) {
+  const n = Number(c) || 0x192A;
+  const r = ((n >> 11) & 31) * 255 / 31;
+  const g = ((n >> 5) & 63) * 255 / 63;
+  const b = (n & 31) * 255 / 31;
+  return "#" + [r, g, b].map(x => Math.round(x).toString(16).padStart(2, "0")).join("");
 }
 
 // ==================== MATH SANITIZER & RENDERER ====================
@@ -476,18 +623,18 @@ async function testFirebase() {
   catch { setFbBadge(false); toast("Access denied — check Device Key & Rules"); }
 }
 
-// ==================== FAST 2-MODEL GEMINI CLIENT ====================
-async function callGeminiJSON(promptText, base64Img = null) {
+// ==================== GEMINI JSON CLIENT ====================
+async function callGeminiJSON(promptText, base64Img = null, modelList = GEMINI_MODELS, badgeId = "aiModelBadge") {
   if (!cfg.geminiKey) { openSettings(); throw new Error("Enter Gemini API key in Settings first"); }
   const parts = [{ text: promptText }];
   if (base64Img) parts.push({ inline_data: { mime_type: "image/jpeg", data: base64Img } });
 
   const lastGood = localStorage.getItem("nx_fast_model");
-  const models = GEMINI_MODELS.includes(lastGood)
-    ? [lastGood, ...GEMINI_MODELS.filter(m => m !== lastGood)]
-    : GEMINI_MODELS;
+  const models = (modelList === GEMINI_MODELS && modelList.includes(lastGood))
+    ? [lastGood, ...modelList.filter(m => m !== lastGood)]
+    : modelList;
 
-  const badge = document.getElementById("aiModelBadge");
+  const badge = document.getElementById(badgeId);
   let lastErr = "Models busy — retry in a moment";
 
   for (const model of models) {
@@ -499,7 +646,7 @@ async function callGeminiJSON(promptText, base64Img = null) {
     }, 1000);
 
     const ctrl = new AbortController();
-    const tid = setTimeout(() => ctrl.abort(), 45000); // 45s allows Free Tier thinking models to finish!
+    const tid = setTimeout(() => ctrl.abort(), 45000);
     try {
       const r = await fetch(
         `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${encodeURIComponent(cfg.geminiKey)}`,
@@ -523,7 +670,7 @@ async function callGeminiJSON(promptText, base64Img = null) {
       const cParts = j.candidates?.[0]?.content?.parts || [];
       const txtPart = cParts.find(p => p.text && !p.thought) || cParts[cParts.length - 1];
       let raw = (txtPart?.text || "").trim().replace(/^```(?:json)?\s*/i, "").replace(/\s*```$/, "");
-      localStorage.setItem("nx_fast_model", model);
+      if (modelList === GEMINI_MODELS) localStorage.setItem("nx_fast_model", model);
       if (badge) badge.textContent = `${model} (${sec}s)`;
       return JSON.parse(raw);
     } catch (e) {
@@ -536,14 +683,18 @@ async function callGeminiJSON(promptText, base64Img = null) {
   if (badge) badge.textContent = "failed — retry";
   throw new Error(lastErr);
 }
-  
-  
 
-// ==================== 1. AI STUDY ENGINE + DIAGRAM CARD ====================
+// ==================== 1. AI STUDY ENGINE (6/10/15 + APPEND UP TO 16) ====================
 function setStudyMode(m, btn) {
   studyMode = m;
   document.querySelectorAll(".study-mode-btn").forEach(b => { b.className = "study-mode-btn btn-secondary text-xs py-2"; });
   btn.className = "study-mode-btn pill-active text-xs py-2 rounded-lg border";
+}
+
+function setBatchCount(n, btn) {
+  batchCount = n;
+  document.querySelectorAll(".batch-cnt-btn").forEach(b => { b.className = "batch-cnt-btn btn-secondary text-[11px] py-1"; });
+  btn.className = "batch-cnt-btn pill-active text-[11px] py-1 rounded-md border border-border";
 }
 
 function handlePhotoSelect(input) {
@@ -615,45 +766,56 @@ function clearPhoto() {
   document.getElementById("diagramPreviewBox").classList.add("hidden");
 }
 
-async function generateStudyDeck() {
+async function generateStudyDeck(appendMode = false) {
   const txt = document.getElementById("studyPrompt").value.trim();
   if (!txt && !photoB64) return toast("Enter a topic or upload a notes photo");
-  const btn = document.getElementById("genStudyBtn");
+  if (appendMode && studyDeck.cards.length >= MAX_DECK_CARDS) {
+    return toast(`Deck already at max (${MAX_DECK_CARDS} cards)`);
+  }
+  const reqCount = appendMode ? Math.min(batchCount, MAX_DECK_CARDS - studyDeck.cards.length) : batchCount;
+  const btn = document.getElementById(appendMode ? "appendStudyBtn" : "genStudyBtn");
+  const origLbl = btn.textContent;
   btn.textContent = "Generating..."; btn.disabled = true;
   try {
+    const existingList = (appendMode && studyDeck.cards.length > 0)
+      ? `\nDo NOT repeat these existing card titles: ${studyDeck.cards.map(c => c.f).join(", ")}.`
+      : "";
     const styleRule = studyMode === "FORMULAS"
-      ? "Generate 5 essential formulas. 'f' = Formula name (max 24 chars), 'b' = Clean equation (max 78 chars)."
+      ? `Generate ${reqCount} essential formulas. 'f' = Formula name (max 24 chars), 'b' = Clean equation (max 78 chars).`
       : studyMode === "FLASHCARDS"
-      ? "Generate 5 high-yield Q&A flashcards. 'f' = Short crisp question (max 40 chars), 'b' = Concise answer (max 78 chars)."
-      : "Generate 5 high-yield revision summary points. 'f' = Sub-heading (max 24 chars), 'b' = Core takeaway (max 78 chars).";
+      ? `Generate ${reqCount} high-yield Q&A flashcards. 'f' = Short crisp question (max 40 chars), 'b' = Concise answer (max 78 chars).`
+      : `Generate ${reqCount} high-yield revision summary points. 'f' = Sub-heading (max 24 chars), 'b' = Core takeaway (max 78 chars).`;
     const prompt = `Concise JEE/STEM study card generator for a 240x240 wearable Micro-Math display.
 Allowed LaTeX tokens ONLY: \\frac{a}{b}, \\sqrt{x}, \\vec{r}, ^2, ^{n}, _0, _{cm}, \\theta, \\omega, \\alpha, \\tau, \\pi, \\Delta, \\Sigma, \\mu, \\lambda, \\phi, \\eps, \\int, \\infty, \\pm, \\times, \\cdot, \\le, \\ge, \\ne, \\to, \\deg.
 Write sin, cos, tan, log, ln without backslash. No $ signs. Use ';' between two equations.
-${styleRule}
+${styleRule}${existingList}
 Return strict JSON: { "topic": "Short Topic", "cards": [ { "f": "...", "b": "..." } ] }.
 Input: ${txt || "Extract from attached photo."}`;
     const res = await callGeminiJSON(prompt, photoB64);
-    const cleaned = (res.cards || []).slice(0, 6).map(c => ({
+    const cleaned = (res.cards || []).slice(0, reqCount).map(c => ({
       f: sanitizeMathExpr(c.f, 44),
       b: sanitizeMathExpr(c.b, 98)
     }));
+    const merged = appendMode ? [...studyDeck.cards, ...cleaned].slice(0, MAX_DECK_CARDS) : cleaned.slice(0, MAX_DECK_CARDS);
     studyDeck = {
       mode: studyMode,
-      topic: sanitizeMathExpr(res.topic || "Study Deck", 22),
+      topic: sanitizeMathExpr(res.topic || studyDeck.topic || "Study Deck", 22),
       updated: Math.floor(Date.now()/1000),
-      count: cleaned.length,
-      cards: cleaned
+      count: merged.length,
+      cards: merged
     };
     renderStudyCards();
-    toast("Generated " + studyDeck.cards.length + " Math Cards — tap Sync!");
+    toast(`${appendMode ? "Appended" : "Generated"} ${cleaned.length} cards (${studyDeck.cards.length}/${MAX_DECK_CARDS} total)!`);
   } catch (e) { toast(e.message); }
-  btn.textContent = "Generate Math Deck"; btn.disabled = false;
+  btn.textContent = origLbl; btn.disabled = false;
 }
 
 function renderStudyCards() {
-  document.getElementById("deckHeader").textContent = `${studyDeck.mode} // ${studyDeck.topic.toUpperCase()} (${studyDeck.cards.length})`;
+  const n = studyDeck.cards.length;
+  document.getElementById("deckHeader").textContent = `${studyDeck.mode} // ${(studyDeck.topic || "DECK").toUpperCase()} (${n}/${MAX_DECK_CARDS})`;
+  document.getElementById("pushStudyBtn").textContent = `Sync Deck to Wearable (${n}/${MAX_DECK_CARDS})`;
   const el = document.getElementById("cardsList");
-  if (!studyDeck.cards.length) { el.innerHTML = '<div class="text-xs text-zinc-500 py-6 text-center">No cards loaded.</div>'; return; }
+  if (!n) { el.innerHTML = '<div class="text-xs text-zinc-500 py-6 text-center">No cards loaded.</div>'; return; }
   el.innerHTML = studyDeck.cards.map((c, i) => {
     const bx = srsBoxes[i];
     const srsTag = (bx !== undefined) ? `<span class="text-[10px] font-mono px-1.5 py-0.5 rounded bg-zinc-800 text-zinc-300">SRS B${bx}</span>` : "";
@@ -672,9 +834,10 @@ async function pushStudyToWearable() {
   if (!studyDeck.cards.length) return toast("Generate a deck first");
   try {
     studyDeck.updated = Math.floor(Date.now()/1000);
-    studyDeck.cards = studyDeck.cards.map(c => ({ f: sanitizeMathExpr(c.f, 44), b: sanitizeMathExpr(c.b, 98) }));
+    studyDeck.cards = studyDeck.cards.slice(0, MAX_DECK_CARDS).map(c => ({ f: sanitizeMathExpr(c.f, 44), b: sanitizeMathExpr(c.b, 98) }));
+    studyDeck.count = studyDeck.cards.length;
     await fbPutState("study", studyDeck);
-    toast("Math Deck synced to NEXUS ONE!");
+    toast(`Synced ${studyDeck.count} Math Cards to NEXUS ONE!`);
   } catch (e) { toast(e.message); }
 }
 
@@ -782,7 +945,195 @@ function renderEcoUI() {
     </div>`).join("");
 }
 
-// ==================== 4. LIVE STATE RENDER + SSE ====================
+// ==================== 4. AI DIGITAL ID CARD STUDIO ====================
+const ID_PRESETS = {
+  PW_IOI: {
+    hex: "#1e3a8a", inst: "PW IOI", year: "2026-27",
+    course: "NIC 2.0 // AI WEARABLE", batch: "STAGE-2 PROTOTYPE [SOLO]",
+    name: "NIKUNJ MALIK", formNo: "NIC2-246153",
+    roll: "CLASS 11 // PANIPAT, IN", tag: "NIC:2.0",
+    meta: "S/o BIJENDER MALIK [O+]", campus: "PW IOI // BENGALURU", subCode: "KNIGHT_OS v8.0"
+  },
+  ALLEN: {
+    hex: "#521442", inst: "ALLEN", year: "2026-27",
+    course: "JEE (MAIN + ADVANCED)", batch: "NURTURE [ PHASE-VIII ]",
+    name: "NIKUNJ MALIK", formNo: "2461532944",
+    roll: "K5TN-86-CMTGT1 / 070", tag: "FBC:0686",
+    meta: "S/o BIJENDER MALIK [O+]", campus: "KOTA, SANKALP", subCode: "1001002"
+  },
+  HOSTEL: {
+    hex: "#064e3b", inst: "HOSTEL", year: "2026-27",
+    course: "RESIDENT BOARDER PASS", batch: "AC WING // ROOM-204",
+    name: "NIKUNJ MALIK", formNo: "HST-246153",
+    roll: "PANIPAT / KOTA CAMPUS", tag: "GATE:OK",
+    meta: "BLOOD GROUP: O+ [VERIFIED]", campus: "CAMPUS RESIDENCE", subCode: "EMERGENCY:112"
+  },
+  MIT: {
+    hex: "#3b0764", inst: "NEXUS", year: "2026-27",
+    course: "MIT MAKER PORTFOLIO", batch: "EMBEDDED SYSTEMS ARCH",
+    name: "NIKUNJ MALIK", formNo: "NEXUS-ESP32S3",
+    roll: "DUAL-DISPLAY WEARABLE", tag: "FW:v8.0",
+    meta: "PRINCIPAL HARDWARE AUTHOR", campus: "PANIPAT, HARYANA, IN", subCode: "SCHEMA:V2"
+  }
+};
+
+function drawVectorAvatarPreview() {
+  const cv = document.getElementById("idPortraitCanvas"), ctx = cv.getContext("2d");
+  ctx.fillStyle = "#625288"; ctx.fillRect(0, 0, 68, 86);
+  ctx.fillStyle = "#181c18"; ctx.fillRect(4, 64, 60, 22);
+  ctx.fillStyle = "#d5ad76"; ctx.fillRect(26, 52, 16, 14);
+  ctx.fillRect(17, 14, 34, 42);
+  ctx.fillStyle = "#181818"; ctx.fillRect(16, 6, 36, 14);
+  ctx.fillRect(24, 30, 3, 3); ctx.fillRect(41, 30, 3, 3);
+}
+
+function cropImageToPortrait(img, boxNorm = null) {
+  const cv = document.getElementById("idPortraitCanvas"), ctx = cv.getContext("2d");
+  let sx = 0, sy = 0, sw = img.width, sh = img.height;
+  if (Array.isArray(boxNorm) && boxNorm.length === 4) {
+    const [ymin, xmin, ymax, xmax] = boxNorm.map(Number);
+    if (ymax > ymin + 30 && xmax > xmin + 30) {
+      const padY = (ymax - ymin) * 0.12, padX = (xmax - xmin) * 0.12;
+      sy = Math.max(0, ((ymin - padY) / 1000) * img.height);
+      sx = Math.max(0, ((xmin - padX) / 1000) * img.width);
+      sh = Math.min(img.height - sy, ((ymax - ymin + 2 * padY) / 1000) * img.height);
+      sw = Math.min(img.width - sx, ((xmax - xmin + 2 * padX) / 1000) * img.width);
+    }
+  }
+  const targetRatio = 68 / 86, curRatio = sw / sh;
+  if (curRatio > targetRatio) {
+    const newW = sh * targetRatio;
+    sx += (sw - newW) / 2; sw = newW;
+  } else {
+    const newH = sw / targetRatio;
+    sy += (sh - newH) * 0.35; sh = newH;
+  }
+  ctx.fillStyle = "#000"; ctx.fillRect(0, 0, 68, 86);
+  ctx.drawImage(img, sx, sy, sw, sh, 0, 0, 68, 86);
+
+  let q = 0.66, b64 = cv.toDataURL("image/jpeg", q).split(",")[1];
+  while (b64.length > 3200 && q > 0.34) {
+    q -= 0.08; b64 = cv.toDataURL("image/jpeg", q).split(",")[1];
+  }
+  idPhotoB64 = b64;
+  idCardDirty = true;
+}
+
+function handleManualPortrait(input) {
+  const f = input.files[0]; if (!f) return;
+  const r = new FileReader();
+  r.onload = e => {
+    const img = new Image();
+    img.onload = () => { cropImageToPortrait(img, null); toast("Portrait cropped to 68×86 JPEG!"); };
+    img.src = e.target.result;
+  };
+  r.readAsDataURL(f);
+}
+
+function clearIdPortrait() {
+  idPhotoB64 = ""; idCardDirty = true;
+  drawVectorAvatarPreview();
+  toast("Using crisp built-in vector avatar");
+}
+
+function populateIdForm(d) {
+  document.getElementById("idColorHex").value = d.hex || rgb565ToHex(d.banner_col || 0x192A);
+  document.getElementById("idInst").value    = d.inst    || "PW IOI";
+  document.getElementById("idYear").value    = d.year    || "2026-27";
+  document.getElementById("idCourse").value  = d.course  || "";
+  document.getElementById("idBatch").value   = d.batch   || "";
+  document.getElementById("idName").value    = d.name    || "NIKUNJ MALIK";
+  document.getElementById("idFormNo").value  = d.formNo  || "2461532944";
+  document.getElementById("idRoll").value    = d.roll    || "";
+  document.getElementById("idTag").value     = d.tag     || "";
+  document.getElementById("idMeta").value    = d.meta    || "";
+  document.getElementById("idCampus").value  = d.campus  || "";
+  document.getElementById("idSubCode").value = d.subCode || "";
+}
+
+function applyIdPreset(key) {
+  const p = ID_PRESETS[key]; if (!p) return;
+  idCardDirty = true;
+  populateIdForm(p);
+  toast(`Loaded ${p.inst} preset — tap Sync to push!`);
+}
+
+async function scanPhysicalIdWithAI(input) {
+  const f = input.files[0]; if (!f) return;
+  const lbl = document.getElementById("scanIdBtnLbl");
+  lbl.textContent = "Scanning ID with AI Vision...";
+  const reader = new FileReader();
+  reader.onload = e => {
+    const img = new Image();
+    img.onload = async () => {
+      try {
+        const maxD = 1024, sc = Math.min(1, maxD / Math.max(img.width, img.height));
+        const cv = document.createElement("canvas"); cv.width = Math.round(img.width * sc); cv.height = Math.round(img.height * sc);
+        cv.getContext("2d").drawImage(img, 0, 0, cv.width, cv.height);
+        const fullB64 = cv.toDataURL("image/jpeg", 0.80).split(",")[1];
+
+        const prompt = `Inspect this physical ID card photo and extract all fields for a 240x240 wearable ID display.
+Return strict JSON:
+{
+  "inst": "Short institution badge (max 6 uppercase chars, e.g. PW IOI, ALLEN, DPS)",
+  "year": "Session year (max 7 chars, e.g. 2026-27)",
+  "hex": "Dominant header banner hex color (e.g. #521442 or #1e3a8a)",
+  "course": "Course or stream (max 24 chars)",
+  "batch": "Batch or phase (max 24 chars)",
+  "name": "Full person name (max 22 uppercase chars)",
+  "formNo": "Primary ID / Form / QR / Barcode number (max 15 chars)",
+  "roll": "Roll or secondary code (max 24 chars)",
+  "tag": "Short corner code (max 9 chars)",
+  "meta": "Parent name or blood group (max 24 chars)",
+  "campus": "Campus / city footer (max 20 chars)",
+  "subCode": "Footer phone or subcode (max 12 chars)",
+  "face_box": [ymin, xmin, ymax, xmax]
+}
+Note: face_box is the 0..1000 normalized bounding box [ymin, xmin, ymax, xmax] of the person's portrait photo on the ID card.`;
+        const res = await callGeminiJSON(prompt, fullB64, VISION_ID_MODELS, "idVisionBadge");
+        idCardDirty = true;
+        populateIdForm(res);
+        if (Array.isArray(res.face_box) && res.face_box.length === 4) {
+          cropImageToPortrait(img, res.face_box);
+        }
+        toast("ID Card extracted & portrait auto-cropped!");
+      } catch (err) {
+        toast(err.message);
+      }
+      lbl.textContent = "Snap Physical ID Card (AI Extract)";
+      input.value = "";
+    };
+    img.src = e.target.result;
+  };
+  reader.readAsDataURL(f);
+}
+
+async function pushIdCardToWearable() {
+  const clean = (id, max) => sanitizeMathExpr(document.getElementById(id).value.trim(), max);
+  const hex = document.getElementById("idColorHex").value || "#1e3a8a";
+  const payload = {
+    updated: Math.floor(Date.now() / 1000),
+    banner_col: hexToRgb565(hex),
+    inst:    clean("idInst", 8)     || "PW IOI",
+    year:    clean("idYear", 8)     || "2026-27",
+    course:  clean("idCourse", 26)  || "NIC 2.0 // AI WEARABLE",
+    batch:   clean("idBatch", 26)   || "STAGE-2 PROTOTYPE",
+    name:    clean("idName", 22)    || "NIKUNJ MALIK",
+    formNo:  clean("idFormNo", 16)  || "NIC2-246153",
+    roll:    clean("idRoll", 26)    || "CLASS 11 // PANIPAT",
+    tag:     clean("idTag", 10)     || "NIC:2.0",
+    meta:    clean("idMeta", 26)    || "S/o BIJENDER MALIK [O+]",
+    campus:  clean("idCampus", 22)  || "PW IOI // BENGALURU",
+    subCode: clean("idSubCode", 14) || "KNIGHT_OS v8.0",
+    photo_b64: idPhotoB64
+  };
+  try {
+    await fbPutState("id_card", payload);
+    toast(`Synced ${payload.inst} ID Card to NEXUS ONE!`);
+  } catch (e) { toast(e.message); }
+}
+
+// ==================== 5. LIVE STATE RENDER + SSE ====================
 async function toggleTether() {
   tetherOn = !tetherOn;
   document.getElementById("tetherBtn").textContent = tetherOn ? "ACTIVE" : "OFF";
@@ -809,6 +1160,15 @@ function applyFullSnapshot(root) {
 
   if (state.study?.cards && !studyDeck.cards.length) { studyDeck = state.study; renderStudyCards(); }
   if (Array.isArray(state.study?.srs)) { srsBoxes = state.study.srs; renderStudyCards(); }
+  if (state.id_card && !idCardDirty) {
+    populateIdForm(state.id_card);
+    if (state.id_card.photo_b64) {
+      idPhotoB64 = state.id_card.photo_b64;
+      const im = new Image();
+      im.onload = () => document.getElementById("idPortraitCanvas").getContext("2d").drawImage(im, 0, 0, 68, 86);
+      im.src = "data:image/jpeg;base64," + idPhotoB64;
+    }
+  }
   if (state.focus) {
     document.getElementById("statMins").textContent  = (state.focus.today_min || 0) + "m";
     document.getElementById("statSess").textContent  = (state.focus.sessions  || 0);
@@ -854,6 +1214,7 @@ function connectLiveStream() {
   } catch { sseAlive = false; }
 }
 
+drawVectorAvatarPreview();
 connectLiveStream();
 pollCloudState();
 setInterval(() => { if (!sseAlive) pollCloudState(); }, 15000);
