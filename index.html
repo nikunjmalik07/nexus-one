@@ -265,7 +265,7 @@
 
         <!-- 1-Tap Competition & Campus Presets -->
         <div>
-          <div class="text-[11px] font-mono text-zinc-400 mb-1.5">1-TAP PRESETS (PW IOI NIC 2.0 SAFE):</div>
+          <div class="text-[11px] font-mono text-zinc-400 mb-1.5">1-TAP PRESETS:</div>
           <div class="grid grid-cols-2 gap-1.5">
             <button onclick="applyIdPreset('PW_IOI')" class="btn-secondary py-2 px-2.5 text-xs text-left border-emerald-800/60">
               <div class="font-semibold text-emerald-300">PW IOI / NIC 2.0</div>
@@ -352,8 +352,8 @@
             <input id="idTag" maxlength="10" class="input-clean w-full px-2.5 py-1.5 text-xs font-mono" value="NIC:2.0" />
           </div>
           <div class="col-span-2">
-            <label class="block text-[11px] text-zinc-400 mb-1">Parent / Blood Group / Role Line</label>
-            <input id="idMeta" maxlength="26" class="input-clean w-full px-2.5 py-1.5 text-xs font-mono" value="S/o BIJENDER MALIK [O+]" />
+            <label class="block text-[11px] text-zinc-400 mb-1">Role / Subtitle Line</label>
+            <input id="idMeta" maxlength="26" class="input-clean w-full px-2.5 py-1.5 text-xs font-mono" value="SOLO HARDWARE INNOVATOR" />
           </div>
           <div>
             <label class="block text-[11px] text-zinc-400 mb-1">Campus Footer</label>
@@ -952,21 +952,21 @@ const ID_PRESETS = {
     course: "NIC 2.0 // AI WEARABLE", batch: "STAGE-2 PROTOTYPE [SOLO]",
     name: "NIKUNJ MALIK", formNo: "NIC2-246153",
     roll: "CLASS 11 // PANIPAT, IN", tag: "NIC:2.0",
-    meta: "S/o BIJENDER MALIK [O+]", campus: "PW IOI // BENGALURU", subCode: "KNIGHT_OS v8.0"
+    meta: "SOLO HARDWARE INNOVATOR", campus: "PW IOI // BENGALURU", subCode: "KNIGHT_OS v8.0"
   },
   ALLEN: {
     hex: "#521442", inst: "ALLEN", year: "2026-27",
     course: "JEE (MAIN + ADVANCED)", batch: "NURTURE [ PHASE-VIII ]",
     name: "NIKUNJ MALIK", formNo: "2461532944",
     roll: "K5TN-86-CMTGT1 / 070", tag: "FBC:0686",
-    meta: "S/o BIJENDER MALIK [O+]", campus: "KOTA, SANKALP", subCode: "1001002"
+    meta: "STUDENT SCHOLAR PASS", campus: "KOTA, SANKALP", subCode: "1001002"
   },
   HOSTEL: {
     hex: "#064e3b", inst: "HOSTEL", year: "2026-27",
     course: "RESIDENT BOARDER PASS", batch: "AC WING // ROOM-204",
     name: "NIKUNJ MALIK", formNo: "HST-246153",
     roll: "PANIPAT / KOTA CAMPUS", tag: "GATE:OK",
-    meta: "BLOOD GROUP: O+ [VERIFIED]", campus: "CAMPUS RESIDENCE", subCode: "EMERGENCY:112"
+    meta: "RESIDENT PASS [VERIFIED]", campus: "CAMPUS RESIDENCE", subCode: "EMERGENCY:112"
   },
   MIT: {
     hex: "#3b0764", inst: "NEXUS", year: "2026-27",
@@ -1084,7 +1084,7 @@ Return strict JSON:
   "formNo": "Primary ID / Form / QR / Barcode number (max 15 chars)",
   "roll": "Roll or secondary code (max 24 chars)",
   "tag": "Short corner code (max 9 chars)",
-  "meta": "Parent name or blood group (max 24 chars)",
+  "meta": "Role or subtitle line (max 24 chars)",
   "campus": "Campus / city footer (max 20 chars)",
   "subCode": "Footer phone or subcode (max 12 chars)",
   "face_box": [ymin, xmin, ymax, xmax]
@@ -1122,7 +1122,7 @@ async function pushIdCardToWearable() {
     formNo:  clean("idFormNo", 16)  || "NIC2-246153",
     roll:    clean("idRoll", 26)    || "CLASS 11 // PANIPAT",
     tag:     clean("idTag", 10)     || "NIC:2.0",
-    meta:    clean("idMeta", 26)    || "S/o BIJENDER MALIK [O+]",
+    meta:    clean("idMeta", 26)    || "SOLO HARDWARE INNOVATOR",
     campus:  clean("idCampus", 22)  || "PW IOI // BENGALURU",
     subCode: clean("idSubCode", 14) || "KNIGHT_OS v8.0",
     photo_b64: idPhotoB64
